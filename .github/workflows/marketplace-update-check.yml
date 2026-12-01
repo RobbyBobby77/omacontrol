@@ -28,7 +28,7 @@ env:
   # main is what will judge the [Verify]: issue. Pin a SHA here if a
   # marketplace change ever needs to be held back.
   MARKETPLACE_REF: main
-  PLUGIN_ID: io.github.twiking.omacontrol
+  PLUGIN_ID: io.github.robbybobby77.omacontrol
 
 jobs:
   analyze:

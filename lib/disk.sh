@@ -371,12 +371,16 @@ disk_cmd() {
     # Mounting is udisks' job. Doing it this way means the mount lands where
     # the file manager would have put it and is owned by the user who asked,
     # neither of which is true of a bare `mount`.
-    mount) shift; [[ -n ${1:-} ]] || die "usage: omacontrol disk mount <device>"
+    # A device node, and only that: the page only ever names one, and
+    # anything else would be read by udisksctl as an option or a path.
+    mount) shift; [[ ${1:-} == /dev/?* && -b ${1:-} ]] || die "usage: omacontrol disk mount <device>"
       capture_err udisksctl mount -b "$1" ;;
-    unmount) shift; [[ -n ${1:-} ]] || die "usage: omacontrol disk unmount <device>"
+    unmount) shift; [[ ${1:-} == /dev/?* && -b ${1:-} ]] || die "usage: omacontrol disk unmount <device>"
       capture_err udisksctl unmount -b "$1" ;;
     snapshot) capture_err omarchy-snapshot ;;
-    open) shift; [[ -n ${1:-} ]] || die "usage: omacontrol disk open <path>"
+    # A mount point the page listed, so a directory that exists. xdg-open
+    # would take a URL or a file and hand it to whatever claims it.
+    open) shift; [[ ${1:-} == /* && -d ${1:-} ]] || die "usage: omacontrol disk open <directory>"
       setsid -f xdg-open "$1" >/dev/null 2>&1 ;;
     *) die "usage: omacontrol disk state|poll|breakdown|mount <device>|unmount <device>|snapshot|open <path>" ;;
   esac

@@ -67,7 +67,7 @@ log=$(journalctl --user --since "$since" --no-pager 2>/dev/null \
       | grep -iE 'omacontrol|qml|binding loop|unable to assign|cannot assign|not a type|non-existent property|TypeError|ReferenceError|case mismatch' \
       | grep -vE '/plugins/[^/ ]+/' \
       ; journalctl --user --since "$since" --no-pager 2>/dev/null \
-      | grep -E '/plugins/io\.github\.twiking\.omacontrol/' \
+      | grep -E '/plugins/io\.github\.robbybobby77\.omacontrol/' \
       | grep -iE 'qml|binding loop|unable to assign|cannot assign|not a type|non-existent property|TypeError|ReferenceError|case mismatch')
 [ -n "$log" ] && printf '%s\n' "$log" || echo "(nothing)"
 

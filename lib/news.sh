@@ -119,7 +119,7 @@ news_fetch() {
   # Bounded like every other read here, and identified: a scraper that does not
   # say what it is gives the other end no way to ask it to stop.
   html=$(timeout "$OMACONTROL_READ_TIMEOUT" curl -sS -L --max-time "$OMACONTROL_READ_TIMEOUT" \
-    -A "omacontrol (+https://github.com/twiking/omacontrol)" "$NEWS_URL" 2>/dev/null \
+    -A "omacontrol (+https://github.com/RobbyBobby77/omacontrol)" "$NEWS_URL" 2>/dev/null \
     | head -c "$OMACONTROL_READ_MAX")
   [[ -n $html ]] || { news_cached; return; }
 

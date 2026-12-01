@@ -546,7 +546,7 @@ PLUGIN_CATALOG_MAX=${OMACONTROL_PLUGIN_CATALOG_MAX:-67108864}
 PLUGIN_STATS_MAX=${OMACONTROL_PLUGIN_STATS_MAX:-8388608}
 # A request that does not say what it is gives the other end no way to ask it
 # to stop. The same one the news reader sends.
-PLUGIN_DIRECTORY_AGENT="omacontrol (+https://github.com/twiking/omacontrol)"
+PLUGIN_DIRECTORY_AGENT="omacontrol (+https://github.com/RobbyBobby77/omacontrol)"
 
 plugin_directory_cached() {
   emit_json "$(read_file "$PLUGIN_DIRECTORY_CACHE" \

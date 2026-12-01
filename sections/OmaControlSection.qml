@@ -11,7 +11,7 @@ Ui.SectionBody {
   id: page
   property var app: null
 
-  readonly property string widgetId: "io.github.twiking.omacontrol"
+  readonly property string widgetId: "io.github.robbybobby77.omacontrol"
 
   // A widget's settings are keys of its layout entry, so with the gear out of
   // the bar there is nowhere for them to go.

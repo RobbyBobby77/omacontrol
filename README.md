@@ -1,5 +1,9 @@
 # OmaControl
 
+> This is RobbyBobby77's fork of [twiking/omacontrol](https://github.com/twiking/omacontrol),
+> installed under its own plugin id (`io.github.robbybobby77.omacontrol`) and
+> updated from this repository.
+
 One window for every Omarchy setting and the machine underneath it: Hyprland,
 keybindings and themes, alongside Wi-Fi, Bluetooth, disks, processes and
 packages.
@@ -255,7 +259,7 @@ out of. And hopefully someone else finds it useful too.
 ## Install
 
 ```sh
-omarchy plugin add https://github.com/twiking/omacontrol.git --enable
+omarchy plugin add https://github.com/RobbyBobby77/omacontrol.git --enable
 ```
 
 ## Migrate from OmaSettings
@@ -263,7 +267,7 @@ omarchy plugin add https://github.com/twiking/omacontrol.git --enable
 Install OmaControl beside it and restart the shell:
 
 ```sh
-omarchy plugin add https://github.com/twiking/omacontrol.git --enable
+omarchy plugin add https://github.com/RobbyBobby77/omacontrol.git --enable
 omarchy restart shell
 ```
 
@@ -291,7 +295,7 @@ it a store of its own, and bringing the old one over would overwrite it. To
 see the plan or run it from a terminal instead:
 
 ```sh
-P=~/.config/omarchy/plugins/io.github.twiking.omacontrol
+P=~/.config/omarchy/plugins/io.github.robbybobby77.omacontrol
 $P/bin/omacontrol-migrate            # prints what would change, changes nothing
 $P/bin/omacontrol-migrate --apply    # carries it out
 ```
@@ -314,9 +318,9 @@ If your bar already shows any of these, turn that part off in
 **OmaControl → Settings**, or from a terminal:
 
 ```sh
-omarchy bar set io.github.twiking.omacontrol showActiveSwitchCount false --json
-omarchy bar set io.github.twiking.omacontrol showNetworkWarning false --json
-omarchy bar set io.github.twiking.omacontrol showBatteryWarnings false --json
+omarchy bar set io.github.robbybobby77.omacontrol showActiveSwitchCount false --json
+omarchy bar set io.github.robbybobby77.omacontrol showNetworkWarning false --json
+omarchy bar set io.github.robbybobby77.omacontrol showBatteryWarnings false --json
 ```
 
 Hovering over the gear still lists everything, whatever the badge shows. Set an
@@ -372,7 +376,7 @@ Nothing here needs root, and nothing is installed on your behalf.
 ## Remove
 
 ```sh
-omarchy plugin remove io.github.twiking.omacontrol
+omarchy plugin remove io.github.robbybobby77.omacontrol
 ```
 
 The launcher entry it wrote is deleted with it.

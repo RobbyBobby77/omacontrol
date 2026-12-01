@@ -41,17 +41,22 @@ bindings_migrate() {
   [[ $schema =~ ^[0-9]+$ ]] || return 0
   ((schema >= BINDINGS_SCHEMA)) && return 0
 
-  next=$(jq -c '
+  # The schema is asked again inside the filter, which runs under the store's
+  # lock: two changes arriving together both saw the old schema above, and
+  # the second must not halve the backslashes again.
+  note_store '
     def unescape: if type == "string"
       then gsub("\\\\\""; "\"") | gsub("\\\\\\\\"; "\\") else . end;
-    if .bindings then
-      .bindings.added = ((.bindings.added // [])
-          | map(.keys |= unescape | .description |= unescape | .command |= unescape))
-      | .bindings.disabled = ((.bindings.disabled // []) | map(unescape))
-    else . end
-    | .bindingsSchema = $v' --argjson v "$BINDINGS_SCHEMA" <<<"$current") \
-    || die "failed to update $STORE"
-  write_file "$STORE" managed <<<"$next" || die "failed to write $STORE"
+    (.bindingsSchema // 0) as $s
+    | if ($s | type) != "number" or $s >= $v then .
+      else
+        (if .bindings then
+          .bindings.added = ((.bindings.added // [])
+              | map(.keys |= unescape | .description |= unescape | .command |= unescape))
+          | .bindings.disabled = ((.bindings.disabled // []) | map(unescape))
+        else . end)
+        | .bindingsSchema = $v
+      end' --argjson v "$BINDINGS_SCHEMA"
 }
 
 render_bindings() {
@@ -107,13 +112,10 @@ render_bindings() {
 }
 
 edit_bindings() {
-  local filter=$1
-  shift
-  local current next
-  current=$(read_store)
-  next=$(jq -c "$filter" "$@" <<<"$current") || die "failed to update $STORE"
-  write_file "$STORE" managed <<<"$next" || die "failed to write $STORE"
+  store_lock
+  store_update "$@"
   render_bindings
+  store_unlock
 }
 
 # Every binding Hyprland currently has, as Omarchy reads them, marked with

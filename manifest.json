@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "id": "io.github.twiking.omacontrol",
+  "id": "io.github.robbybobby77.omacontrol",
   "name": "OmaControl",
   "version": "1.2.0",
-  "author": "Tobias Wiking",
+  "author": "RobbyBobby77 (fork of OmaControl by Tobias Wiking)",
   "license": "MIT",
   "description": "One window for every Omarchy setting, from Hyprland to your keybindings to tmux. Searchable, and anything you change can be put back.",
-  "homepage": "https://github.com/twiking/omacontrol",
+  "homepage": "https://github.com/RobbyBobby77/omacontrol",
   "kinds": [
     "bar-widget",
     "service"

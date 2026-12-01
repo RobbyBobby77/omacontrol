@@ -53,7 +53,7 @@ BAR_STATE_JQ='{
   transparent: (($cfg.bar.transparent // false) == true),
   centerAnchor: (($cfg.bar.centerAnchor // "") | tostring),
   # The gear absent from the bar has no entry, and reads as every default.
-  gear: ([ ($cfg.bar.layout // {})[][]? | select(.id == "io.github.twiking.omacontrol") ]
+  gear: ([ ($cfg.bar.layout // {})[][]? | select(.id == "io.github.robbybobby77.omacontrol") ]
     | (first // {}) | {
       activeSwitchCount: (.showActiveSwitchCount != false),
       networkWarning: (.showNetworkWarning != false),

@@ -30,7 +30,7 @@
 set -uo pipefail
 
 OLD_ID="io.github.twiking.omasettings"
-NEW_ID="io.github.twiking.omacontrol"
+NEW_ID="io.github.robbybobby77.omacontrol"
 
 HOME_DIR=${HOME:?}
 CONFIG_DIR="$HOME_DIR/.config/omarchy"
@@ -312,7 +312,7 @@ done <"$here/manifest"
 
 echo
 echo "Back as it was. If OmaControl is installed, disable it:"
-echo "  omarchy plugin disable io.github.twiking.omacontrol"
+echo "  omarchy plugin disable io.github.robbybobby77.omacontrol"
 echo "  omarchy plugin enable io.github.twiking.omasettings"
 echo "  omarchy restart shell"
 UNDO
@@ -543,5 +543,5 @@ note "$ROLLBACK"
 note "$ROLLBACK/undo.sh"
 echo
 echo "If OmaControl is not installed yet:"
-note "omarchy plugin add https://github.com/twiking/omacontrol.git --enable"
+note "omarchy plugin add https://github.com/RobbyBobby77/omacontrol.git --enable"
 note "omarchy restart shell"

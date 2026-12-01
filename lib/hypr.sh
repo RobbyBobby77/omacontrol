@@ -194,15 +194,6 @@ hypr_state() {
     | from_entries' 2>/dev/null || echo '{}'
 }
 
-lua_value() {
-  local value=$1
-  case $value in
-    true|false) echo "$value" ;;
-    ''|*[!0-9.-]*) printf '"%s"' "$value" ;;
-    *) echo "$value" ;;
-  esac
-}
-
 # Render the store into a generated Lua file (or a conf file on pre-Lua
 # setups), and make sure the user's top-level config loads it.
 render_managed() {
@@ -249,10 +240,15 @@ render_managed_lua() {
     echo "-- to hand that setting back to your own config."
     echo ""
     jq -r --argjson pairs "$pairs" '
+      # @json writes a control character as \u0001, which Lua does not read
+      # (it wants \u{1}), and one such value stops the whole file loading.
+      # None belongs in a setting; the five @json escapes the way Lua does
+      # (\b \t \n \f \r) are kept.
+      def luastr: gsub("[\u0001-\u0007\u000b\u000e-\u001f]"; "") | @json;
       def lua(v):
         if v == true or v == false then (v | tostring)
         elif (v | type) == "number" then (v | tostring)
-        else (v | tostring | @json) end;
+        else (v | tostring | luastr) end;
       def render(obj; indent):
         [obj | to_entries[]
           | if (.value | type) == "object"
@@ -270,11 +266,12 @@ render_managed_lua() {
     render_workspace_setups_lua
 
     # Per-device overrides, one hl.device call each.
-    jq -r '(.devices // {}) | to_entries[]
-      | "hl.device({\n  name = " + (.key | @json) + ","
+    jq -r 'def luastr: gsub("[\u0001-\u0007\u000b\u000e-\u001f]"; "") | @json;
+      (.devices // {}) | to_entries[]
+      | "hl.device({\n  name = " + (.key | luastr) + ","
         + ([.value | to_entries[]
             | "\n  " + .key + " = "
-              + (.value | if type == "string" then @json else tostring end) + ","]
+              + (.value | if type == "string" then luastr else tostring end) + ","]
            | join(""))
         + "\n})\n"' <<<"$store"
 
@@ -301,7 +298,7 @@ render_managed_conf() {
     spec=$(hypr_keyword "$key") || continue
     keyword=${spec%% *}
     value=$(jq -r --arg k "$key" '.hypr[$k]' <<<"$store")
-    body+="$(tr ':' ':' <<<"$keyword") = $value"$'\n'
+    body+="$keyword = $value"$'\n'
   done < <(jq -r '.hypr // {} | keys[]' <<<"$store")
 
   {

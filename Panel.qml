@@ -14,7 +14,7 @@ import qs.Ui
 // button and nothing else.
 BarWidget {
   id: root
-  moduleName: "io.github.twiking.omacontrol"
+  moduleName: "io.github.robbybobby77.omacontrol"
 
   // Either name of Omarchy's theme singleton, as in Palette.qml.
   readonly property var theme: Commons.ShellColor || Commons.Color

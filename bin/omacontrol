@@ -55,6 +55,15 @@ unset module
 # long as the bar does, so the last word on how much of it can arrive belongs
 # here rather than to any one producer.
 main() {
+# Every value the window hands over arrives here, and most of them end up
+# inside a Lua string in a generated config. A control character has no
+# business in any of them, and in Lua it is worse than wrong: written as
+# @json writes it, one stops the whole file loading. Tab, newline and the
+# other escapes Lua shares with JSON are left alone.
+local arg bad=$'[\x01-\x07\x0b\x0e-\x1f]'
+for arg in "$@"; do
+  [[ $arg =~ $bad ]] && die "refusing a value with a control character in it"
+done
 case ${1:-state} in
   state) shift; state "$@" ;;
   set) shift; set_key "$@" ;;
