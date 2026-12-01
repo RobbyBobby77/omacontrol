@@ -157,6 +157,7 @@ Ui.SectionBody {
         // 7 % busy read as a row of empty arches with a line under each; what
         // is wanted is a small bar chart that is mostly floor.
         Row {
+          id: coreBars
           width: parent.width
           height: Style.space(15)
           spacing: Style.space(3)
@@ -164,10 +165,12 @@ Ui.SectionBody {
           Repeater {
             model: page.cores
 
+            // Sized from the row by id: a bar being replaced on the next poll
+            // has already lost its parent, and `parent.width` then throws.
             Rectangle {
               required property var modelData
-              width: (parent.width - (cores.length - 1) * Style.space(3)) / Math.max(1, cores.length)
-              height: parent.height
+              width: (coreBars.width - (page.cores.length - 1) * coreBars.spacing) / Math.max(1, page.cores.length)
+              height: coreBars.height
               radius: Style.space(2)
               color: Ui.Palette.shade(0.12)
 

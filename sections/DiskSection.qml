@@ -339,7 +339,9 @@ Ui.SectionBody {
               required property int index
 
               width: bar.span * Math.max(0, Number(modelData.bytes))
-              height: parent.height
+              // By id: a delegate being torn down for the next poll's slices
+              // has already lost its parent, and `parent.height` then throws.
+              height: bar.height
               color: Ui.Palette.sliceColour(index)
             }
           }

@@ -133,16 +133,19 @@ Ui.SectionBody {
       height: implicitHeight
 
       Row {
+        id: dayBars
         anchors.fill: parent
         spacing: Style.space(8)
 
         Repeater {
           model: page.days
 
+          // Sized from the row by id: a day being replaced on the next poll
+          // has already lost its parent, and `parent.width` then throws.
           Item {
             required property var modelData
-            width: (parent.width - (page.days.length - 1) * Style.space(8)) / Math.max(1, page.days.length)
-            height: parent.height
+            width: (dayBars.width - (page.days.length - 1) * dayBars.spacing) / Math.max(1, page.days.length)
+            height: dayBars.height
 
             Text {
               id: figure
