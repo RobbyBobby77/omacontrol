@@ -80,7 +80,7 @@ Ui.SectionBody {
   // fetch that finds the cache under half an hour old does nothing at all, so
   // asking on open and again on a timer costs nothing but catches the case
   // this is for: a window left open all afternoon.
-  Component.onCompleted: app.fetchNews()
+  Component.onCompleted: { app.fetchNews(); app.pollAbout() }
 
   Timer {
     interval: 1800000
@@ -209,6 +209,57 @@ Ui.SectionBody {
       description: page.updatePlugins.join(" · ")
       actionText: "Open Plugins"
       onTriggered: page.app.pageId = "plugins"
+    }
+  }
+
+  // What the machine is, at a glance, from the reading the About page makes —
+  // one source, so the two never disagree. Asked once when the page opens:
+  // none of it moves while you look, except the uptime, which can wait for
+  // the next visit. The rest of the inventory stays on About.
+  readonly property var about: page.app.about !== undefined ? page.app.about : ({})
+  function known(v) { return v !== null && v !== undefined && v !== "" }
+
+  readonly property var machineFacts: [
+    { key: "cpu", label: "Processor", span: 2 },
+    { key: "gpu", label: "Graphics", span: 2 },
+    { key: "memory", label: "Memory" },
+    { key: "disk", label: "Storage" },
+    { key: "omarchy", label: "Omarchy" },
+    { key: "uptime", label: "Up for" }
+  ]
+  readonly property var machineValues: {
+    var a = page.about
+    var gpus = a.gpus !== undefined ? a.gpus : []
+    return {
+      cpu: page.known(a.cpu)
+        ? a.cpu + (page.known(a.cpuCores) ? " · " + a.cpuCores + " cores, " + a.cpuThreads + " threads" : "")
+        : "\u2014",
+      gpu: gpus.length > 0 ? gpus.join(", ") : "\u2014",
+      memory: page.known(a.memoryBytes) ? page.app.formatBytes(a.memoryBytes) : "\u2014",
+      disk: a.disk !== undefined && page.known(a.disk.size) ? page.app.formatBytes(a.disk.size) : "\u2014",
+      omarchy: page.known(a.version)
+        ? a.version + (page.known(a.channel) && a.channel !== "stable" ? " (" + a.channel + ")" : "")
+        : "\u2014",
+      uptime: page.known(a.uptimeSeconds) ? page.app.formatDuration(a.uptimeSeconds) : "\u2014"
+    }
+  }
+
+  Ui.SettingGroup {
+    framed: true
+    // The model names the card, the way a drive or a battery names its own.
+    title: page.known(page.about.model) ? page.about.model : "This machine"
+    note: page.known(page.about.kernel) ? page.about.kernel : ""
+    visible: !searchEmpty && page.known(page.about.cpu)
+
+    Ui.FactGrid {
+      width: parent.width
+      layout: page.machineFacts
+      values: page.machineValues
+    }
+
+    Ui.LinkRow {
+      label: "Everything about this machine"
+      onTriggered: page.app.pageId = "about"
     }
   }
 
