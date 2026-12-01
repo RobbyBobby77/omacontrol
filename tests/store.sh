@@ -46,7 +46,7 @@ render_managed() { note_store '.rendered = true'; }
 check "nested lock no deadlock" 'jq -e ".rendered and .x == 1" "$STORE" >/dev/null'
 
 # 7. Lua control-char stripping in render
-source "$L/hypr.sh"; source "$L/monitors.sh" 2>/dev/null
+source "$L/hypr.sh"; source "$L/options.sh"; source "$L/monitors.sh" 2>/dev/null
 store='{"hypr":{"kb-options":"a\u0001b\tc"},"devices":{"dev\u0002x":{"kb_variant":"q\u0003"}}}'
 render_extras_lua() { :; }; render_window_rules_lua() { :; }; render_workspace_setups_lua() { :; }
 mkdir -p "$HYPR_DIR"; render_managed_lua "$store"
