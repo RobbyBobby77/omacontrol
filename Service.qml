@@ -60,6 +60,28 @@ Scope {
     else show()
   }
 
+  // What the launcher entry runs. Omarchy's launcher shows "Launching
+  // OmaControl…" two seconds after a launch unless an application window has
+  // appeared or taken the focus by then, and keeps it up for fifteen. This
+  // window is a layer surface, neither of those, so the notice sat over a
+  // window that had opened at once. Plugins are given no handle on that
+  // feedback, so the notice is taken down where it is shown: watch the OSD
+  // for a few seconds and close it the moment it opens.
+  function launch() {
+    toggle()
+    Quickshell.execDetached(["sh", "-c", launchNoticeScript])
+  }
+
+  // Twenty looks over four seconds: the notice comes two seconds after the
+  // launcher's click, and this starts a little after that click.
+  readonly property string launchNoticeScript:
+      'for _ in $(seq 1 20); do\n'
+    + '  sleep 0.2\n'
+    + '  [ "$(omarchy-shell osd state 2>/dev/null)" = open ] || continue\n'
+    + '  omarchy-shell osd close >/dev/null 2>&1\n'
+    + '  exit 0\n'
+    + 'done\n'
+
   // ---------------- the gear's badge -----------------------------------------
   //
   // Which of the Overview page's switches are on, and whether the machine is
@@ -110,6 +132,7 @@ Scope {
     function open(): void { root.open() }
     function close(): void { root.close() }
     function toggle(): void { root.toggle() }
+    function launch(): void { root.launch() }
   }
 
   Loader {
