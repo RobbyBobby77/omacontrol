@@ -48,7 +48,10 @@ power_battery_reading() {
         energy: ((.[6] | tonumber?) // null),
         energyFull: ((.[7] | tonumber?) // null),
         energyDesign: ((.[8] | tonumber?) // null),
-        cycles: ((.[9] | tonumber?) | if . == null or . < 0 then null else . end),
+        # `// null` here too: `tonumber?` on "N/A" is no value at all, not
+        # null, and one field with no value takes the whole object with it —
+        # a battery that does not count cycles read as no battery.
+        cycles: (((.[9] | tonumber?) // null) | if . == null or . < 0 then null else . end),
         # "none" is the answer on every healthy battery, which is a row that
         # says nothing on every day but the bad ones.
         warning: (if .[10] == "none" then "" else (.[10] // "") end) }'

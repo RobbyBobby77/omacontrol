@@ -36,3 +36,6 @@ jobs:
 
       - name: Hyprland options
         run: bash tests/options.sh
+
+      - name: Battery reading
+        run: bash tests/power.sh
