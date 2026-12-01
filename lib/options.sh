@@ -155,7 +155,7 @@ option_literal() {
         | if ($p | length) != 2 or ($p | all(test("^-?[0-9]{1,6}(\\.[0-9]{1,4})?$")) | not)
           then error("takes two numbers") else "{ \($p[0]), \($p[1]) }" end
       else
-        (if ($t | length) > 500 or ($v | test("[\\u0000-\\u001f]")) then error("takes one line of text")
+        (if ($t | length) > 500 or ($v | test("[\u0000-\u001f]")) then error("takes one line of text")
          else ($v | luastr) end)
       end' 2>&1
 }
