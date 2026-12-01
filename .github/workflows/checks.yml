@@ -1,0 +1,35 @@
+# What can be checked without a running Omarchy: the shell modules parse, the
+# manifest is JSON, and the store keeps its promises. QML still has to be
+# seen in the running shell (.claude/skills/omacontrol-testing).
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install jq and Lua
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq jq lua5.4
+
+      - name: Shell syntax
+        run: for f in bin/omacontrol bin/omacontrol-migrate lib/*.sh; do bash -n "$f" || exit 1; done
+
+      - name: Manifest
+        run: jq -e '.id and .version and .entryPoints' manifest.json >/dev/null
+
+      - name: Store
+        run: |
+          [ -x "$(command -v luac)" ] || sudo ln -s "$(command -v luac5.4)" /usr/local/bin/luac
+          bash tests/store.sh

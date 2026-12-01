@@ -88,7 +88,7 @@ workspace_desktop_entries() {
 
 workspace_apps() {
   local live entries
-  live=$(capture hyprctl -j clients | jq -c '[.[] | .class] | map(select(. != "")) | unique' 2>/dev/null || echo '[]')
+  live=$(emit_json "$(capture hyprctl -j clients | jq -c '[.[] | .class] | map(select(. != "")) | unique' 2>/dev/null)" '[]')
   entries=$(workspace_desktop_entries)
   jq -cn --argjson live "$live" --argjson entries "$entries" '
     $entries

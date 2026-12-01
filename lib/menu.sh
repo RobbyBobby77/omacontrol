@@ -55,7 +55,7 @@ AWK
 
 jsonc_to_json() {
   [[ -f $1 ]] || { echo '{}'; return; }
-  read_file "$1" | awk "$JSONC_TO_JSON" 2>/dev/null | jq -c . 2>/dev/null || echo '{}'
+  emit_json "$(read_file "$1" | awk "$JSONC_TO_JSON" 2>/dev/null | jq -c . 2>/dev/null)" '{}'
 }
 
 # User extensions override defaults under the same id, the way the menu itself

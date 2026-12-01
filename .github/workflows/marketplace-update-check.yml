@@ -31,7 +31,11 @@ env:
   PLUGIN_ID: io.github.robbybobby77.omacontrol
 
 jobs:
+  # Only once this fork is listed on the marketplace under its own id: until
+  # then there is no listing to check an update against, and every PR would
+  # fail. Set the repository variable MARKETPLACE_LISTED to true to turn it on.
   analyze:
+    if: ${{ vars.MARKETPLACE_LISTED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -83,7 +87,7 @@ jobs:
 
   report:
     needs: analyze
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && vars.MARKETPLACE_LISTED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

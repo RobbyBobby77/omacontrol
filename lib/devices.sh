@@ -97,8 +97,8 @@ devices_state() {
   # keyboard "dp-3" and a mouse "dp-3-1". Neither is something you configure
   # as a mouse, so every output name is excluded along with its numbered
   # siblings.
-  monitors=$(capture hyprctl -j monitors all \
-    | jq -c '[.[].name | ascii_downcase]' 2>/dev/null || echo '[]')
+  monitors=$(emit_json "$(capture hyprctl -j monitors all \
+    | jq -c '[.[].name | ascii_downcase]' 2>/dev/null)" '[]')
 
   jq -c --argjson store "$(read_store)" --argjson configured "$(device_config_settings)" \
     --argjson monitors "${monitors:-[]}" '
