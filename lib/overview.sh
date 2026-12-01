@@ -52,7 +52,10 @@ overview_dnd() {
   local state
   # The shell owns do-not-disturb, so the shell is asked. There is no file to
   # read: notifications are held in the running process.
-  state=$(capture omarchy-shell notifications dndState)
+  # `isDnd` since Omarchy renamed it; `dndState` for a shell from before,
+  # which answers "Function not found" to the new name and the reverse.
+  state=$(capture omarchy-shell notifications isDnd)
+  [[ $state == on || $state == off ]] || state=$(capture omarchy-shell notifications dndState)
   case ${state:-} in
     on)  echo '{"on":true,"note":"Notifications held"}' ;;
     off) echo '{"on":false,"note":"Notifications shown"}' ;;
@@ -78,7 +81,7 @@ overview_stay_awake() {
 # Installed is not the same as usable. A voxtype with no model will not
 # transcribe anything, and a switch for it is a switch that cannot work — so
 # that counts as unavailable and the row is not offered.
-overview_dictation() {
+overview_voxtype() {
   omarchy-cmd-present voxtype || { echo '{"available":false}'; return; }
   local status
   status=$(capture voxtype status --extended --format json)
@@ -90,6 +93,37 @@ overview_dictation() {
            note: (if (.class // "") == "recording" then "Recording"
                   else ("Ready · " + .model) end) }
     end''' <<<"$status" 2>/dev/null)" '{"available":false}'
+}
+
+# Superwhisper, for a desktop that dictates with it rather than voxtype. Every
+# `superwhisper` command starts its service, so the status is only asked of
+# one already running: opening a page must not start someone's dictation
+# daemon. Not running is still a switch that works — recording starts it.
+overview_superwhisper() {
+  command -v superwhisper >/dev/null 2>&1 || { echo '{"available":false}'; return; }
+  if ! systemctl --user is-active --quiet superwhisper 2>/dev/null; then
+    echo '{"on":false,"note":"Not running"}'
+    return
+  fi
+  emit_json "$(capture superwhisper status | jq -c '''
+    if .phase == "recording" then { on: true, note: "Recording" }
+    elif .ready == true then { on: false, note: "Ready" }
+    else { on: false, note: "Getting ready" } end''' 2>/dev/null)" '{"on":false,"note":"Not answering"}'
+}
+
+# Which one the switch drives: voxtype where it is set up, else Superwhisper.
+dictation_engine() {
+  if [[ $(overview_voxtype | jq -r 'if has("available") then .available else true end') != false ]]; then echo voxtype
+  elif command -v superwhisper >/dev/null 2>&1; then echo superwhisper
+  fi
+}
+
+overview_dictation() {
+  case $(dictation_engine) in
+    voxtype) overview_voxtype ;;
+    superwhisper) overview_superwhisper ;;
+    *) echo '{"available":false}' ;;
+  esac
 }
 
 # What the window would tell you if you had not asked. Only what the shell has
@@ -385,7 +419,12 @@ overview_cmd() {
           else omarchy-toggle-nightlight >/dev/null 2>&1; fi ;;
         dnd) capture_err omarchy-toggle-notification-silencing ;;
         awake) capture_err omarchy-toggle-idle ;;
-        dictation) setsid -f voxtype record toggle >/dev/null 2>&1 ;;
+        dictation)
+          case $(dictation_engine) in
+            voxtype) setsid -f voxtype record toggle >/dev/null 2>&1 ;;
+            superwhisper) setsid -f superwhisper record >/dev/null 2>&1 ;;
+            *) die "no dictation app is set up" ;;
+          esac ;;
         *) die "usage: omacontrol overview toggle nightlight|dnd|awake|dictation" ;;
       esac ;;
     # Waving a notice away is remembered for a day, not for ever: the
