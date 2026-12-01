@@ -16,5 +16,5 @@ imports="${XDG_RUNTIME_DIR:-/tmp}/omacontrol-qsimports"
 mkdir -p "$imports"
 ln -sfn /usr/share/omarchy/shell "$imports/qs"
 
-"$lint" -I "$imports" "$root"/*.qml "$root"/ui/*.qml "$root"/sections/*.qml 2>&1 \
+"$lint" -I "$imports" "$root"/*.qml "$root"/ui/*.qml "$root"/window/*.qml "$root"/sections/*.qml 2>&1 \
   | ROOT="$root" python3 "$(dirname "${BASH_SOURCE[0]}")/qmllint-filter.py" "$@"

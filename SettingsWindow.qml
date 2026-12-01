@@ -8,6 +8,7 @@ import Quickshell.Wayland
 import qs.Commons
 import qs.Ui
 import "ui" as Ui
+import "window" as Win
 
 // OmaControl — one window for the settings that otherwise live scattered
 // across ~/.config/omarchy/shell.json, the Hyprland config in ~/.config/hypr,
@@ -26,7 +27,7 @@ Item {
   // While the search box is being typed into it owns the keyboard, the same
   // way an open dropdown or a field being edited does.
   readonly property bool searchFocused: searchInput ? searchInput.activeFocus : false
-  readonly property TextField searchInput: searchField.item as TextField
+  readonly property TextField searchInput: sidebar.searchField.item as TextField
 
   // Which screen the window was opened on. Hyprland knows which one has the
   // focus; Quickshell knows the screens by name, and the two are matched here.
@@ -1160,7 +1161,7 @@ Item {
     for (var i = 0; i < navRows.length; i++) {
       var row = navRows[i]
       if (!row || !row.visible || !row.enabled) continue
-      var point = row.mapToItem(bodyLoader, 0, 0)
+      var point = row.mapToItem(body.loader, 0, 0)
       if (!point) continue
       out.push({ row: row, y: point.y })
     }
@@ -1207,10 +1208,10 @@ Item {
     var margin = Style.space(24)
     var top = entry.y - margin
     var bottom = entry.y + entry.row.height + margin
-    if (top < bodyScroll.contentY) bodyScroll.contentY = Math.max(0, top)
-    else if (bottom > bodyScroll.contentY + bodyScroll.height)
-      bodyScroll.contentY = Math.min(Math.max(0, bodyScroll.contentHeight - bodyScroll.height),
-                                     bottom - bodyScroll.height)
+    if (top < body.scroll.contentY) body.scroll.contentY = Math.max(0, top)
+    else if (bottom > body.scroll.contentY + body.scroll.height)
+      body.scroll.contentY = Math.min(Math.max(0, body.scroll.contentHeight - body.scroll.height),
+                                     bottom - body.scroll.height)
   }
 
   // The list column holds one rail's pages — six at most, and Apps' seven
@@ -1586,7 +1587,7 @@ Item {
   onPageIdChanged: {
     navIndex = -1
     navRows = []
-    bodyLoader.setSource(sectionSource(pageId), { app: root })
+    body.loader.setSource(sectionSource(pageId), { app: root })
   }
 
   // A page may say something truer about itself than its file path — what the
@@ -1596,19 +1597,19 @@ Item {
   // to override for exactly that case, with the way back beside it: back
   // belongs next to the name of the thing you are backing out of, not at the
   // top of the body under it.
-  readonly property string pageHeaderTitle: bodyLoader.item
-    && bodyLoader.item.headerTitle !== undefined
-    && String(bodyLoader.item.headerTitle) !== ""
-    ? String(bodyLoader.item.headerTitle) : pageFor(pageId).title
-  readonly property bool pageHeaderBack: bodyLoader.item
-    && bodyLoader.item.headerBack !== undefined && bodyLoader.item.headerBack === true
+  readonly property string pageHeaderTitle: body.loader.item
+    && body.loader.item.headerTitle !== undefined
+    && String(body.loader.item.headerTitle) !== ""
+    ? String(body.loader.item.headerTitle) : pageFor(pageId).title
+  readonly property bool pageHeaderBack: body.loader.item
+    && body.loader.item.headerBack !== undefined && body.loader.item.headerBack === true
   function pageHeaderBackTriggered() {
-    if (bodyLoader.item && bodyLoader.item.headerBackTriggered !== undefined)
-      bodyLoader.item.headerBackTriggered()
+    if (body.loader.item && body.loader.item.headerBackTriggered !== undefined)
+      body.loader.item.headerBackTriggered()
   }
 
-  readonly property string pageHeaderNote: bodyLoader.item && bodyLoader.item.headerNote !== undefined
-    ? String(bodyLoader.item.headerNote) : ""
+  readonly property string pageHeaderNote: body.loader.item && body.loader.item.headerNote !== undefined
+    ? String(body.loader.item.headerNote) : ""
 
   // Two levels, and the second one only when it has something to say.
   //
@@ -2075,99 +2076,7 @@ Item {
       // the two keys that are true on every page. The name used to sit at the
       // top of the sidebar, where it was read as a heading for the menu under
       // it rather than as the name of the window.
-      Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: Style.spacing.controlHeight + Style.space(8)
-        color: root.chrome
-
-        Row {
-          anchors.left: parent.left
-          anchors.leftMargin: Style.spacing.panelPadding
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: Style.space(8)
-
-          Text {
-            textFormat: Text.PlainText
-            anchors.verticalCenter: parent.verticalCenter
-            text: "OmaControl"
-            color: root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.title
-            font.bold: true
-          }
-
-          // A number in the name's own weight would be read as part of it.
-          Text {
-            textFormat: Text.PlainText
-            anchors.verticalCenter: parent.verticalCenter
-            visible: root.selfVersion !== ""
-            text: root.selfVersion
-            color: root.muted
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-          }
-        }
-
-        Row {
-          anchors.right: parent.right
-          anchors.rightMargin: Style.spacing.panelPadding
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: Style.space(8)
-
-          // Beside the count rather than at the foot of the sidebar: being
-          // behind is a fact about the window, like what it has changed, and
-          // the foot of a long menu is the last place anyone reads.
-          Text {
-            textFormat: Text.PlainText
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !root.busy && root.loaded && root.selfBehind > 0
-            text: "\uf0e7  Update available ("
-              + (root.selfBehind === 1 ? "1 commit behind" : root.selfBehind + " commits behind") + ")"
-            color: root.accent
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            font.bold: true
-            font.underline: updateMouse.containsMouse
-            rightPadding: Style.space(8)
-
-            MouseArea {
-              id: updateMouse
-              anchors.fill: parent
-              anchors.margins: -Style.space(4)
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: if (root.selfId !== "") root.run(["plugin", "update", root.selfId])
-            }
-          }
-
-          // What has changed is a fact about the window, not about the page
-          // on screen — the live pages change nothing this window tracks, and
-          // a count beside their name read as though it were about them. So
-          // the count and what undoes it sit here, together, once.
-          Text {
-            textFormat: Text.PlainText
-            anchors.verticalCenter: parent.verticalCenter
-            visible: root.changedLabel !== ""
-            text: root.changedLabel
-            color: root.muted
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            font.bold: true
-          }
-
-          Ui.Chip {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: root.changedSettings.length > 0
-            text: "Undo all"
-            onClicked: resetAllDialog.opened = true
-          }
-
-          Ui.KeyCap {
-            anchors.verticalCenter: parent.verticalCenter
-            key: "esc"
-          }
-        }
-      }
+      Win.WindowHeader { id: header; app: root; onUndoAllRequested: resetAllDialog.opened = true }
 
       Rectangle {
         Layout.fillWidth: true
@@ -2185,294 +2094,7 @@ Item {
         // clusters under quiet headers, and the pages of the open item appear
         // indented beneath it — so a second column exists only where there is
         // something to put in it, and only while you are there.
-        Rectangle {
-          Layout.fillHeight: true
-          Layout.preferredWidth: Style.space(262)
-          color: root.surface
-
-          ColumnLayout {
-            anchors.fill: parent
-            anchors.topMargin: Style.space(12)
-            anchors.leftMargin: Style.space(10)
-            anchors.rightMargin: Style.space(10)
-            anchors.bottomMargin: Style.space(14)
-            spacing: Style.space(10)
-
-            // At the top of the column it filters. It lived in the window
-            // header on the argument that a search crosses every rail — but
-            // the rail is gone, and what a search now narrows is this one
-            // sidebar, item by item, in front of you.
-            Item {
-              Layout.fillWidth: true
-              Layout.preferredHeight: searchField.implicitHeight
-
-              Text {
-                id: searchGlyph
-                textFormat: Text.PlainText
-                anchors.left: parent.left
-                anchors.leftMargin: Style.space(10)
-                anchors.verticalCenter: parent.verticalCenter
-                text: "\uf002"
-                color: root.muted
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.iconSmall
-                z: 1
-              }
-
-              // Built only while the window is shown. A live text field reads
-              // the clipboard whenever another application changes it, with no
-              // size limit and no deadline, so a hidden window that kept one
-              // would let any application stall the whole shell without a
-              // paste. The query outlives the field, so reopening still shows
-              // the last search.
-              Loader {
-                id: searchField
-                anchors.fill: parent
-                active: root.shown
-                sourceComponent: searchFieldComponent
-              }
-
-              Component {
-                id: searchFieldComponent
-
-                TextField {
-                  Component.onCompleted: text = root.searchQuery
-                  // The kit's own knob, not an override of the `leftPadding` it
-                  // derives from it — that binding also carries the border
-                  // inset, and replacing it means re-deriving something the kit
-                  // already gets right.
-                  horizontalPadding: Style.space(26)
-                  placeholderText: "Search settings"
-                  foreground: root.foreground
-                  accent: root.accent
-                  font.family: root.fontFamily
-                  onTextChanged: root.searchQuery = text
-                  // Escape gives the keyboard back to the page rather than
-                  // closing the window out from under a search.
-                  Keys.onPressed: function(event) {
-                    if (event.key === Qt.Key_Escape) {
-                      if (text !== "") text = ""
-                      root.navTakeFocus()
-                      event.accepted = true
-                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
-                               || event.key === Qt.Key_Down) {
-                      root.navTakeFocus()
-                      root.navMove(1)
-                      event.accepted = true
-                    }
-                  }
-                }
-              }
-            }
-
-            Flickable {
-              Layout.fillWidth: true
-              Layout.fillHeight: true
-              clip: true
-              contentWidth: width
-              contentHeight: sidebarColumn.implicitHeight
-              boundsBehavior: Flickable.StopAtBounds
-
-              Column {
-                id: sidebarColumn
-                width: parent.width
-                spacing: Style.space(11)
-
-                Repeater {
-                  model: root.sidebarBlocks
-
-                  delegate: Column {
-                    id: block
-                    required property var modelData
-                    required property int index
-                    width: sidebarColumn.width
-                    spacing: Style.space(2)
-
-                    Text {
-                      textFormat: Text.PlainText
-                      visible: block.modelData.title !== ""
-                      leftPadding: Style.space(11)
-                      bottomPadding: Style.space(2)
-                      text: block.modelData.title
-                      color: root.muted
-                      font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
-                      font.bold: true
-                      font.capitalization: Font.AllUppercase
-                      font.letterSpacing: Style.space(1)
-                    }
-
-                    Repeater {
-                      model: block.modelData.items
-
-                      delegate: Column {
-                        id: entry
-                        required property var modelData
-                        readonly property bool current: modelData.id === root.openItem.id
-                        width: parent.width
-                        spacing: Style.space(1)
-
-                        Rectangle {
-                          width: parent.width
-                          implicitHeight: Style.spacing.controlHeight + Style.space(4)
-                          radius: Style.cornerRadius
-                          color: entry.current ? root.accent
-                            : (itemMouse.containsMouse ? Ui.Palette.hover : "transparent")
-
-                          MouseArea {
-                            id: itemMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.pickItem(entry.modelData.id)
-                          }
-
-                          // A fixed column for the glyph, with the glyph
-                          // centred in it by its ink. See ui/GlyphIcon.qml:
-                          // these glyphs share neither an advance nor an ink
-                          // width, so a label anchored to the glyph's own
-                          // right edge starts at a different x on every row.
-                          Ui.GlyphIcon {
-                            id: itemIcon
-                            anchors.left: parent.left
-                            anchors.leftMargin: Style.space(11)
-                            anchors.verticalCenter: parent.verticalCenter
-                            glyph: entry.modelData.icon
-                            size: Style.font.body
-                            // On the accent fill the glyph is struck from
-                            // onAccent, never from white: a light accent would
-                            // swallow it.
-                            color: entry.current ? Ui.Palette.onAccent : root.muted
-                          }
-
-                          Text {
-                            textFormat: Text.PlainText
-                            anchors.left: itemIcon.right
-                            anchors.leftMargin: Style.space(11)
-                            anchors.right: itemCount.left
-                            anchors.rightMargin: Style.space(8)
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: entry.modelData.label
-                            elide: Text.ElideRight
-                            color: entry.current ? Ui.Palette.onAccent : root.foreground
-                            font.family: root.fontFamily
-                            font.pixelSize: Style.font.subtitle
-                            font.bold: true
-                          }
-
-                          // How many settings under this item the search
-                          // found. Only while searching: a count beside every
-                          // item at rest is a number nobody asked for.
-                          Text {
-                            id: itemCount
-                            textFormat: Text.PlainText
-                            anchors.right: parent.right
-                            anchors.rightMargin: Style.space(11)
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: root.searching && entry.modelData.matches > 0
-                            text: entry.modelData.matches
-                            color: entry.current ? Ui.Palette.onAccent : root.accent
-                            font.family: root.fontFamily
-                            font.pixelSize: Style.font.caption
-                            font.bold: true
-                          }
-                        }
-
-                        // The pages under the open item, and only when it
-                        // holds more than one: an item that is a page needs no
-                        // list of itself.
-                        Repeater {
-                          model: entry.current && entry.modelData.pages.length > 1
-                            ? entry.modelData.pages : []
-
-                          delegate: Rectangle {
-                            id: subPage
-                            required property var modelData
-                            readonly property bool current: modelData === root.pageId
-                            width: entry.width
-                            implicitHeight: Style.spacing.controlHeight
-                            radius: Style.cornerRadius
-                            color: pageMouse.containsMouse ? Ui.Palette.hover : "transparent"
-
-                            MouseArea {
-                              id: pageMouse
-                              anchors.fill: parent
-                              hoverEnabled: true
-                              cursorShape: Qt.PointingHandCursor
-                              onClicked: root.pageId = subPage.modelData
-                            }
-
-                            // A tick rather than a fill: the item above is
-                            // already filled, and two filled things one under
-                            // the other read as two selections.
-                            Rectangle {
-                              anchors.left: parent.left
-                              anchors.leftMargin: Style.space(18)
-                              anchors.verticalCenter: parent.verticalCenter
-                              width: Style.space(3)
-                              height: Style.space(15)
-                              radius: width
-                              color: parent.current ? root.accent : "transparent"
-                            }
-
-                            Text {
-                              textFormat: Text.PlainText
-                              anchors.left: parent.left
-                              anchors.leftMargin: Style.space(32)
-                              anchors.right: parent.right
-                              anchors.rightMargin: Style.space(10)
-                              anchors.verticalCenter: parent.verticalCenter
-                              text: root.pageTitles[subPage.modelData] !== undefined
-                                ? root.pageTitles[subPage.modelData] : subPage.modelData
-                              elide: Text.ElideRight
-                              color: parent.current ? root.foreground : root.muted
-                              font.family: root.fontFamily
-                              font.pixelSize: Style.font.body
-                              font.bold: parent.current
-                            }
-                          }
-                        }
-                      }
-                    }
-
-                    // The line the design draws under each cluster. Between
-                    // blocks only: a rule under the last one separates the
-                    // list from nothing.
-                    Item {
-                      width: parent.width
-                      implicitHeight: Style.space(12)
-                      visible: block.index < root.sidebarBlocks.length - 1
-
-                      Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: Style.spacing.hairline
-                        color: root.hairline
-                      }
-                    }
-                  }
-                }
-
-                // Said about the search rather than about any one item: an
-                // emptied sidebar is otherwise a blank column that reads as a
-                // window which failed to load.
-                Text {
-                  textFormat: Text.PlainText
-                  width: parent.width
-                  visible: root.searching && root.sidebarBlocks.length === 0
-                  padding: Style.space(10)
-                  text: "Nothing here for what you typed."
-                  wrapMode: Text.WordWrap
-                  color: root.muted
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
-                }
-              }
-            }
-
-          }
-        }
+        Win.Sidebar { id: sidebar; app: root }
 
         Rectangle {
           Layout.fillHeight: true
@@ -2482,156 +2104,7 @@ Item {
 
 
         // ---------------- body ---------------------------------------------
-        ColumnLayout {
-          Layout.fillWidth: true
-          Layout.fillHeight: true
-          spacing: 0
-
-          // The page names itself once, here, under the thing it belongs to.
-          // The crumb is not decoration: a flat rail of twenty-six rows tells
-          // the reader where they can go and nothing about where they are, and
-          // this is the line that answers it.
-          Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: Style.space(64)
-
-            Column {
-              anchors.left: parent.left
-              anchors.leftMargin: Style.spacing.panelPadding
-              anchors.verticalCenter: parent.verticalCenter
-              width: parent.width * 0.5
-              spacing: Style.space(2)
-
-              // Only where the rail is a grouping rather than a page.
-              // "Overview / Overview" and "Network / Network" say nothing
-              // twice, and a crumb that is always there stops being read.
-              Text {
-                textFormat: Text.PlainText
-                visible: text !== ""
-                text: root.pageFor(root.pageId).crumb || ""
-                color: root.muted
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                font.bold: true
-                // Small caps is what makes it read as a label rather than as
-                // a first line of the page.
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: Style.space(1)
-              }
-
-              Row {
-                spacing: Style.space(10)
-
-                // The arrow is the title's, sized with it and on its
-                // baseline: a chip here would be a control beside a heading
-                // rather than the heading saying where it came from.
-                Text {
-                  textFormat: Text.PlainText
-                  visible: root.pageHeaderBack
-                  anchors.baseline: pageTitleText.baseline
-                  text: "\u2039"
-                  color: root.muted
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.display
-                  font.bold: true
-
-                  MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -Style.space(6)
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.pageHeaderBackTriggered()
-                  }
-                }
-
-                Text {
-                  id: pageTitleText
-                  textFormat: Text.PlainText
-                  text: root.pageHeaderTitle
-                  color: root.foreground
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.display
-                  font.bold: true
-                }
-
-                // On the title's baseline rather than centred on it: two
-                // sizes centred against each other read as two things, and
-                // this is the page said once and then qualified.
-                Text {
-                  textFormat: Text.PlainText
-                  anchors.baseline: pageTitleText.baseline
-                  visible: root.pageHeaderNote !== ""
-                  text: root.pageHeaderNote
-                  color: root.muted
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
-                  font.bold: true
-                }
-              }
-            }
-
-            Row {
-              anchors.right: parent.right
-              anchors.rightMargin: Style.spacing.panelPadding
-              anchors.verticalCenter: parent.verticalCenter
-              spacing: Style.space(9)
-
-              // A control that governs the whole page belongs beside the page
-              // name rather than repeated as the first row of the body.
-              Loader {
-                anchors.verticalCenter: parent.verticalCenter
-                sourceComponent: bodyLoader.item && bodyLoader.item.headerControl
-                  ? bodyLoader.item.headerControl : null
-              }
-
-            }
-          }
-
-          Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: Style.spacing.hairline
-            color: root.hairline
-          }
-
-          // The clip runs a gutter outside the page, and the page sits back
-          // in by the same gutter, so nothing moves on screen. A row's cursor
-          // band reaches into the margin to give its text room, and clipped at
-          // the page edge it was cut back to flush with the words.
-          Flickable {
-            id: bodyScroll
-            readonly property real gutter: Math.min(Style.space(10), Style.spacing.panelPadding)
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.margins: Style.spacing.panelPadding - gutter
-            clip: true
-            contentWidth: width
-            contentHeight: bodyLoader.implicitHeight + gutter * 2
-            boundsBehavior: Flickable.StopAtBounds
-            flickableDirection: Flickable.VerticalFlick
-
-            Loader {
-              id: bodyLoader
-              x: bodyScroll.gutter
-              y: bodyScroll.gutter
-              width: bodyScroll.width - bodyScroll.gutter * 2
-              // setSource passes `app` in as an initial property, so a page's
-              // bindings never evaluate against a null window.
-              Component.onCompleted: setSource(root.sectionSource(root.pageId), { app: root })
-            }
-          }
-
-          Text {
-            textFormat: Text.PlainText
-            Layout.fillWidth: true
-            Layout.margins: Style.spacing.panelPadding
-            Layout.topMargin: 0
-            visible: root.lastError !== ""
-            text: root.lastError
-            color: Ui.Palette.urgent
-            wrapMode: Text.WordWrap
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-          }
-        }
+        Win.PageBody { id: body; app: root }
       }
 
       Rectangle {
@@ -2646,66 +2119,7 @@ Item {
       // and whatever the row under the cursor answers to. What is happening
       // right now — a write in flight, the first state still loading — goes
       // at the far end, where a status line goes.
-      Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: Style.spacing.controlHeight + Style.space(4)
-        color: root.chrome
-
-        Row {
-          anchors.left: parent.left
-          anchors.leftMargin: Style.spacing.panelPadding
-          anchors.verticalCenter: parent.verticalCenter
-          // Wide enough between entries that each key and what it does read as
-          // one thing, rather than the whole bar reading as one long line.
-          spacing: Style.space(18)
-
-          Repeater {
-            model: root.navLegend
-
-            delegate: Row {
-              id: legendKey
-              required property var modelData
-              spacing: Style.space(5)
-
-              // A hint can answer to more than one key — the arrows, or Alt
-              // and an arrow — and a cap per key is what says they are
-              // pressed together rather than one key called "alt ↑".
-              Repeater {
-                model: legendKey.modelData.keys
-
-                delegate: Ui.KeyCap {
-                  required property var modelData
-                  anchors.verticalCenter: parent.verticalCenter
-                  key: modelData
-                }
-              }
-
-              Text {
-                textFormat: Text.PlainText
-                anchors.verticalCenter: parent.verticalCenter
-                text: legendKey.modelData.label
-                color: root.muted
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                font.bold: true
-              }
-            }
-          }
-        }
-
-        Text {
-          textFormat: Text.PlainText
-          anchors.right: parent.right
-          anchors.rightMargin: Style.spacing.panelPadding
-          anchors.verticalCenter: parent.verticalCenter
-          visible: root.statusNote !== ""
-          text: root.statusNote
-          color: root.muted
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.caption
-          font.bold: true
-        }
-      }
+      Win.KeyHints { id: keyHints; app: root }
       }
     }
     }
