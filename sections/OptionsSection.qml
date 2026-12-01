@@ -80,12 +80,18 @@ Ui.SectionBody {
       : page.matching.length > page.cap
         ? "Showing the first " + page.cap + ". Type more to narrow it down." : ""
 
+    // A count, not the list: every write re-reads the options, and a new list
+    // rebuilt every row — the cursor lost its row, so the Backspace that
+    // should reset the setting just changed reset nothing. With a count the
+    // rows are slots that stay, and only what is in them moves.
     Repeater {
-      model: page.shown
+      model: page.shown.length
 
       delegate: Loader {
         id: slot
-        required property var modelData
+        required property int index
+        readonly property var modelData: page.shown[slot.index]
+          || ({ name: "", description: "", kind: "string", min: null, max: null, choices: [], value: "" })
         readonly property string key: page.keyOf(slot.modelData)
         readonly property string label: slot.modelData.name.indexOf(":") !== -1
           ? slot.modelData.name.substring(slot.modelData.name.indexOf(":") + 1) : slot.modelData.name
