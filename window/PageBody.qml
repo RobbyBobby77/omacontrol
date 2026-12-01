@@ -146,7 +146,7 @@ ColumnLayout {
       width: bodyScroll.width - bodyScroll.gutter * 2
       // setSource passes `app` in as an initial property, so a page's
       // bindings never evaluate against a null window.
-      Component.onCompleted: setSource(body.app.sectionSource(body.app.pageId), { app: body.app })
+      Component.onCompleted: setSource(body.app.sectionUrl(body.app.pageId), { app: body.app })
     }
   }
 

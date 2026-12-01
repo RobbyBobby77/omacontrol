@@ -1607,7 +1607,7 @@ Item {
   onPageIdChanged: {
     navIndex = -1
     navRows = []
-    body.loader.setSource(sectionSource(pageId), { app: root })
+    body.loader.setSource(sectionUrl(pageId), { app: root })
   }
 
   // A page may say something truer about itself than its file path — what the
@@ -1837,6 +1837,11 @@ Item {
 
   // Pages live one to a file under sections/; the window only has to know
   // which file answers to which id.
+  // Resolved here, against this file: a bare "sections/…" handed to a loader
+  // that lives in window/ is looked for in window/sections/, and the page the
+  // window opens on came up empty.
+  function sectionUrl(id) { return Qt.resolvedUrl(sectionSource(id)) }
+
   function sectionSource(id) {
     switch (id) {
     case "overview": return "sections/OverviewSection.qml"

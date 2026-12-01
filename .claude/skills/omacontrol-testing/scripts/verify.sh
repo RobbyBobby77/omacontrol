@@ -68,7 +68,7 @@ log=$(journalctl --user --since "$since" --no-pager 2>/dev/null \
       | grep -vE '/plugins/[^/ ]+/' \
       ; journalctl --user --since "$since" --no-pager 2>/dev/null \
       | grep -E '/plugins/io\.github\.robbybobby77\.omacontrol/' \
-      | grep -iE 'qml|binding loop|unable to assign|cannot assign|not a type|non-existent property|TypeError|ReferenceError|case mismatch')
+      | grep -iE 'qml|binding loop|unable to assign|cannot assign|not a type|non-existent property|TypeError|ReferenceError|case mismatch|File not found')
 [ -n "$log" ] && printf '%s\n' "$log" || echo "(nothing)"
 
 # Every one of these has shipped here and none of them contains the word
@@ -77,7 +77,7 @@ log=$(journalctl --user --since "$since" --no-pager 2>/dev/null \
 # import. Grepping for "error" alone was how the first version of this passed
 # a broken build.
 if printf '%s' "$log" | grep -qiE \
-   'error|binding loop|unable to assign|cannot assign|failed to load|not a type|non-existent property|TypeError|ReferenceError|is not a function|is not defined|\[undefined\]|case mismatch'; then
+   'error|binding loop|unable to assign|cannot assign|failed to load|not a type|non-existent property|TypeError|ReferenceError|is not a function|is not defined|\[undefined\]|case mismatch|File not found'; then
   fail=1
 fi
 
