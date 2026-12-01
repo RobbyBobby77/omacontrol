@@ -128,7 +128,7 @@ Ui.SectionBody {
         ? Number(reading.energy).toFixed(1) + " / " + Number(reading.energyFull).toFixed(1) + " Wh"
         : "—",
       health: reading.health !== null && reading.health !== undefined
-        ? reading.health + "% of rated" : "—",
+        ? Math.round(Number(reading.health)) + "% of rated" : "—",
       // Manufacturers specify conservatively and the gauge recalibrates as it
       // learns the pack, so a healthy battery measures a little above this.
       rated: reading.energyDesign > 0 ? Number(reading.energyDesign).toFixed(1) + " Wh" : "—",
@@ -236,12 +236,13 @@ Ui.SectionBody {
       values: page.batteryValues
     }
 
-    // Enough to stop a healthy battery looking broken — it holds more than
-    // its rating, and Health sits at 100% anyway — and not a word more.
+    // Enough to stop either battery looking broken: a new one that holds more
+    // than its rating, and an older one that holds less — which is every
+    // battery in time, so the note cannot say "usually lower" of the rating.
     Text {
       textFormat: Text.PlainText
       width: parent.width
-      text: "Capacity is what the battery holds today. Rated capacity is what the manufacturer specified, usually lower than the actual capacity."
+      text: "Capacity is what the battery holds today. Rated capacity is what the manufacturer specified: a new battery can hold a little more, and every battery holds less as it ages."
       wrapMode: Text.WordWrap
       color: Ui.Palette.muted
       font.family: Ui.Palette.fontFamily
