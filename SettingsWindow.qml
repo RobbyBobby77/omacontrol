@@ -367,6 +367,13 @@ Item {
   // Every Hyprland option, for the page that lists them: polled while that
   // page is open, never in the state document — it is three hundred and fifty
   // entries, and a state read follows every write anywhere in the window.
+  // A display change waiting to be kept: { deadline, changes }. Read after a
+  // display write and when the countdown runs out, never on a timer.
+  property var displayPendingLive: null
+  readonly property var displayPending: displayPendingLive !== null ? displayPendingLive : ({ deadline: 0, changes: [] })
+  function pollDisplayPending() { pollInto(displayPendingPoll, ["display", "pending"]) }
+  Poller { id: displayPendingPoll; onParsed: function(value) { root.displayPendingLive = value } }
+
   property var optionsLive: null
   readonly property var hyprOptions: optionsLive !== null ? optionsLive : []
   function pollOptions() { pollInto(optionsPoll, ["options", "list"]) }
@@ -1415,7 +1422,10 @@ Item {
           readThemes(); readWallpapers()
         }
         if (root.pageId === "hyprland") pollOptions()
+        if (args.length > 1 && String(args[1]).indexOf("monitor:") === 0) pollDisplayPending()
         return
+      // Going back changes the displays, which the document holds.
+      case "display": pollDisplayPending(); if (args.length > 1 && String(args[1]) === "revert") refresh(); return
       case "reset": if (root.pageId === "hyprland") pollOptions(); return
       case "bluetooth": pollBluetooth(); return
     }

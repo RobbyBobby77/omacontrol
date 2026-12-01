@@ -134,6 +134,7 @@ set_key() {
     # a mark that cannot be cleared.
     after=$(setting_value_now "$key")
     track_write "$key" "${after:-$value}" "$before"
+    [[ $key == monitor:*:* && ${after:-$value} != "$before" ]] && display_guard "$key" "$before"
     return
   fi
 

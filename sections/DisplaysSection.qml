@@ -47,6 +47,47 @@ Ui.SectionBody {
     onTriggered: page.app.pollBrightness()
   }
 
+  // A display change waits to be kept, and goes back by itself if it is not:
+  // the timer is a systemd one, so the wait outlives this window. The page
+  // counts down from the deadline itself rather than asking every second, and
+  // asks again only once it has passed.
+  readonly property bool waiting: (page.app.displayPending.changes || []).length > 0
+  property real now: Date.now() / 1000
+  onWaitingChanged: page.now = Date.now() / 1000
+  readonly property int secondsLeft: Math.max(0, Math.ceil(Number(page.app.displayPending.deadline) - page.now))
+  Component.onCompleted: page.app.pollDisplayPending()
+
+  Timer {
+    interval: 1000
+    running: page.waiting && page.app.shown
+    repeat: true
+    onTriggered: {
+      page.now = Date.now() / 1000
+      if (page.now > Number(page.app.displayPending.deadline) + 1) {
+        page.app.pollDisplayPending()
+        page.app.refresh()
+      }
+    }
+  }
+
+  Ui.SettingGroup {
+    title: "Keep these display settings?"
+    framed: true
+    visible: !searchEmpty && page.waiting
+
+    Ui.ActionRow {
+      label: page.secondsLeft === 1 ? "Going back in 1 second" : "Going back in " + page.secondsLeft + " seconds"
+      buttonText: "Keep"
+      onTriggered: page.app.run(["display", "keep"])
+    }
+
+    Ui.ActionRow {
+      label: "Or put them back now"
+      buttonText: "Go back"
+      onTriggered: page.app.run(["display", "revert"])
+    }
+  }
+
   // Where the displays are relative to one another, as a picture. The same
   // fact as a pair of coordinates per display and the only form anybody can
   // read it in: "is the laptop left of the monitor" is a question about a

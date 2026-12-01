@@ -772,6 +772,101 @@ monitor_cmd() {
     state) monitor_state ;;
     brightness) shift
       if (( $# >= 2 )); then monitor_brightness_set "$1" "$2"; else monitor_brightness; fi ;;
-    *) die "usage: omacontrol display state|brightness [<display> <percent>]" ;;
+    pending) display_pending ;;
+    keep) display_keep ;;
+    revert) display_revert ;;
+    *) die "usage: omacontrol display state|brightness [<display> <percent>]|pending|keep|revert" ;;
   esac
+}
+
+# ------------------------------------------------------ the way back
+#
+# A resolution the panel cannot show, a scale that puts the window off the
+# screen, a rotation, the only display turned off: each can leave nothing on
+# screen to undo it with. So a display change puts itself back after a short
+# wait unless it is kept — the rule Hyprtune had, which this window replaced.
+#
+# The wait is a systemd user timer and not the window: a display change can
+# rebuild the shell's surfaces, this window with them, and a countdown that
+# lives in the window dies there. Changes made inside one wait share it, and
+# going back takes every one of them to what it was before the first.
+DISPLAY_GUARD_SECONDS=${OMACONTROL_DISPLAY_GUARD_SECONDS:-20}
+
+display_guard_file() { printf '%s\n' "${XDG_RUNTIME_DIR:-/tmp}/omacontrol-display-pending.json"; }
+
+display_guard_read() {
+  local file
+  file=$(display_guard_file)
+  [[ -f $file ]] || { echo '{}'; return; }
+  emit_json "$(read_file "$file")" '{}'
+}
+
+display_guard_write() {
+  local file tmp
+  file=$(display_guard_file)
+  tmp=$(mktemp "$file.XXXXXX") || return 1
+  cat >"$tmp" && mv -f "$tmp" "$file"
+}
+
+# Called by set_key after a display write, with what the setting was before.
+display_guard() {
+  local key=$1 before=$2 pending deadline unit old
+  [[ -n ${OMACONTROL_DISPLAY_REVERTING:-} ]] && return 0
+  case ${key##*:} in mode|scale|transform|position|mirror|hdr|disabled) ;; *) return 0 ;; esac
+  command -v systemd-run >/dev/null 2>&1 || return 0
+
+  pending=$(display_guard_read)
+  old=$(jq -r '.unit // ""' <<<"$pending")
+  [[ -n $old ]] && systemctl --user stop "$old.timer" >/dev/null 2>&1
+  deadline=$(( $(date +%s) + DISPLAY_GUARD_SECONDS ))
+  unit="omacontrol-display-revert-$deadline-$$"
+  # The first value a setting had in this wait is the one to go back to.
+  jq -c --arg k "$key" --arg b "$before" --argjson d "$deadline" --arg u "$unit" \
+    '.deadline = $d | .unit = $u | .changes = ((.changes // {}) | if has($k) then . else .[$k] = $b end)' \
+    <<<"$pending" | display_guard_write || return 0
+
+  systemd-run --user --quiet --collect --unit="$unit" --on-active="${DISPLAY_GUARD_SECONDS}s" \
+    --timer-property=AccuracySec=200ms bash "$OMACONTROL_BIN" display revert >/dev/null 2>&1 || return 0
+  notify-send -a OmaControl -u critical -t $(( DISPLAY_GUARD_SECONDS * 1000 )) \
+    "Keep these display settings?" \
+    "They go back in $DISPLAY_GUARD_SECONDS seconds unless you press Keep on the Displays page." >/dev/null 2>&1 || true
+}
+
+display_keep() {
+  local pending unit
+  pending=$(display_guard_read)
+  unit=$(jq -r '.unit // ""' <<<"$pending")
+  [[ -n $unit ]] && systemctl --user stop "$unit.timer" >/dev/null 2>&1
+  rm -f "$(display_guard_file)"
+}
+
+display_revert() {
+  local pending unit key before
+  pending=$(display_guard_read)
+  [[ $(jq -r '.changes // {} | length' <<<"$pending") -gt 0 ]] || { rm -f "$(display_guard_file)"; return 0; }
+  # Only the timer: when the timer is what fired, the service is this process.
+  unit=$(jq -r '.unit // ""' <<<"$pending")
+  [[ -n $unit ]] && systemctl --user stop "$unit.timer" >/dev/null 2>&1
+  rm -f "$(display_guard_file)"
+
+  export OMACONTROL_DISPLAY_REVERTING=1
+  while IFS= read -r -d '' key && IFS= read -r -d '' before; do
+    # Nothing recorded for it is nothing to go back to — except a mirror,
+    # where empty is the value: mirroring nothing.
+    [[ -n $before || ${key##*:} == mirror ]] || continue
+    # Back to how it was found is a reset, not a write: a write would leave
+    # the display's rule in place, filled in with the mode and scale it has
+    # now, overriding the user's own config for nothing.
+    if [[ $(jq -r --arg k "$key" '(.written // {})[$k] // empty' <<<"$(read_store)") == "$before" ]]; then
+      ( setting_reset "$key" ) || true
+    else
+      ( set_key "$key" "$before" ) || true
+    fi
+  done < <(jq -j '.changes | to_entries[] | .key, "\u0000", .value, "\u0000"' <<<"$pending")
+  notify-send -a OmaControl "Display settings put back" "They are back to what they were before the change." >/dev/null 2>&1 || true
+}
+
+# What the Displays page shows while a change waits to be kept.
+display_pending() {
+  jq -c '{ deadline: (.deadline // 0), changes: ((.changes // {}) | keys) }' <<<"$(display_guard_read)"
 }
