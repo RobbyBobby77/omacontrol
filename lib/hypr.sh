@@ -262,6 +262,7 @@ render_managed_lua() {
     ' <<<"$store"
 
     render_extras_lua
+    render_options_lua "$store"
     render_window_rules_lua
     render_workspace_setups_lua
 

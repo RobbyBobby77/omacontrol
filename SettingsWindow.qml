@@ -364,6 +364,14 @@ Item {
   function pollUsage() { pollInto(usagePoll, ["usage", "poll"]) }
   Poller { id: usagePoll; onParsed: function(value) { root.usageLive = value } }
 
+  // Every Hyprland option, for the page that lists them: polled while that
+  // page is open, never in the state document — it is three hundred and fifty
+  // entries, and a state read follows every write anywhere in the window.
+  property var optionsLive: null
+  readonly property var hyprOptions: optionsLive !== null ? optionsLive : []
+  function pollOptions() { pollInto(optionsPoll, ["options", "list"]) }
+  Poller { id: optionsPoll; onParsed: function(value) { root.optionsLive = value } }
+
   property var aboutLive: null
   readonly property var about: aboutLive !== null ? aboutLive : ({})
   function pollAbout() { pollInto(aboutPoll, ["about", "poll"]) }
@@ -1406,7 +1414,9 @@ Item {
       case "set": if (args.length > 1 && String(args[1]) === "theme") {
           readThemes(); readWallpapers()
         }
+        if (root.pageId === "hyprland") pollOptions()
         return
+      case "reset": if (root.pageId === "hyprland") pollOptions(); return
       case "bluetooth": pollBluetooth(); return
     }
   }
@@ -1652,7 +1662,8 @@ Item {
       { id: "kb", label: "Keyboard", icon: "\uf11c", pages: ["keyboard", "bindings", "compose"] },
       { id: "ptr", label: "Mouse & touchpad", icon: "\uf245", pages: ["pointer"] },
       { id: "sound", label: "Sound", icon: "\uf028", pages: ["audio"] },
-      { id: "displays", label: "Displays", icon: "\uf108", pages: ["displays"] }
+      { id: "displays", label: "Displays", icon: "\uf108", pages: ["displays"] },
+      { id: "hyprland", label: "Hyprland options", icon: "\uf1de", pages: ["hyprland"] }
     ] },
     { title: "System", items: [
       // A bolt: the page is the battery and the profile the machine runs at,
@@ -1740,6 +1751,7 @@ Item {
     "packages": "Packages",
     "plugins": "Plugins",
     "usage": "Agent usage",
+    "hyprland": "Hyprland options",
     "apps.herdr": "Herdr",
     "apps.tmux": "Tmux",
     "apps.nvim": "Neovim",
@@ -1824,6 +1836,7 @@ Item {
     case "branding": return "sections/BrandingSection.qml"
     case "packages": return "sections/PackagesSection.qml"
     case "usage": return "sections/UsageSection.qml"
+    case "hyprland": return "sections/OptionsSection.qml"
     case "about": return "sections/AboutSection.qml"
     case "disk": return "sections/DiskSection.qml"
     case "processes": return "sections/ProcessesSection.qml"

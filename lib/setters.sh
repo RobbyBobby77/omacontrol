@@ -143,6 +143,7 @@ set_key() {
 set_key_apply() {
   local key=${1:-} value=${2:-}
   case $key in
+    opt:*) options_set "${key#opt:}" "$value" ;;
     monitor:*:*) local rest=${key#monitor:}; monitor_set "${rest%:*}" "${rest##*:}" "$value" ;;
     animation-speed)
       [[ $value =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "'$value' is not a speed"
@@ -285,6 +286,7 @@ setting_reset() {
       [[ -n $k ]] || continue
       setting_reset "$k"
     done < <(devices_changed | jq -r '.[]')
+    options_reset --all
     hypr_reset --all
     return
   fi
@@ -293,6 +295,8 @@ setting_reset() {
   # the device back to the global setting, so there is nothing to write back.
   if [[ $key == animation-speed ]]; then extras_set animation-speed 1 1; return; fi
   if [[ $key == opaque-windows ]]; then extras_set opaque-windows false false; return; fi
+
+  if [[ $key == opt:* ]]; then options_reset "${key#opt:}"; return; fi
 
   if [[ $key == device:* ]]; then
     local rest=${key#device:} name option

@@ -35,7 +35,7 @@ state_hypr() {
 # values it wrote into other people's config, and the per-device overrides,
 # which are their own kind of override again.
 state_changed() {
-  jq -c -s 'add' <(hypr_changed) <(written_changed) <(devices_changed) <(extras_changed)
+  jq -c -s 'add' <(hypr_changed) <(written_changed) <(devices_changed) <(extras_changed) <(options_changed)
 }
 
 # Each group asks the system which of its entries is current, by running the

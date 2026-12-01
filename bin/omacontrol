@@ -8,6 +8,7 @@
 #   core.sh          paths, file writing, first-touch backups
 #   store.sh         OmaControl' own store of what it has set
 #   hypr.sh          Hyprland options, live and in a generated config
+#   options.sh       every other Hyprland option, for the All settings page
 #   devices.sh       per-device input settings (Hyprland's hl.device)
 #   monitors.sh      displays: resolution and scale, per screen (keyed by the
 #                    display's own description, not the connector it is in)
@@ -45,7 +46,7 @@ OMACONTROL_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)"
 # itself: it is started from the window's own copy, which is not on any PATH.
 OMACONTROL_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
-for module in core store hypr devices monitors workspaces shell_config compose plugins menu herdr tmux neovim bindings themes wifi bluetooth power audio disk processes packages security hosts apps usage news about branding overview migrate setters state; do
+for module in core store hypr options devices monitors workspaces shell_config compose plugins menu herdr tmux neovim bindings themes wifi bluetooth power audio disk processes packages security hosts apps usage news about branding overview migrate setters state; do
   # shellcheck source=/dev/null
   source "$OMACONTROL_LIB/$module.sh"
 done
@@ -79,6 +80,7 @@ case ${1:-state} in
   workspaces) shift; workspaces_cmd "$@" ;;
   devices) shift; devices_cmd "$@" ;;
   display) shift; monitor_cmd "$@" ;;
+  options) shift; options_cmd "$@" ;;
   theme) shift; themes_cmd "$@" ;;
   wifi) shift; wifi_cmd "$@" ;;
   bluetooth) shift; bluetooth_cmd "$@" ;;
@@ -116,6 +118,7 @@ usage:
   omacontrol herdr state | set <key> <value>
   omacontrol tmux state | tmux set <option> <value>
   omacontrol nvim state | nvim set <option> <value>
+  omacontrol options list                (every Hyprland option; set one with `set opt:<name> <value>`)
   omacontrol display state | display brightness [<display> <percent>]
   omacontrol devices state | set <device> <option> <value> keyboard|pointer
                  | clear <device> [option] | remove <device>
