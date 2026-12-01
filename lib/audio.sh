@@ -89,8 +89,16 @@ audio_watch() {
   command -v pactl >/dev/null 2>&1 || { echo '{"available": false}'; return; }
 
   audio_state
-  pactl subscribe 2>/dev/null \
-    | grep --line-buffered -E "on (sink|source|server)" \
+  # Watched like the other watchers: pactl says nothing to a reader that has
+  # gone until the next sound event, and was found running four hours after
+  # the shell it was started for.
+  local reader=${OMACONTROL_READER:-$PPID}
+  {
+    local pids=()
+    trap 'kill "${pids[@]}" 2>/dev/null' EXIT
+    pactl subscribe 2>/dev/null & pids+=($!)
+    while kill -0 "$reader" 2>/dev/null; do sleep 2; done
+  } | grep --line-buffered -E "on (sink|source|server)" \
     | while read -r _; do
         # A single key press emits several events; draining the burst first
         # means one state read per change rather than four.

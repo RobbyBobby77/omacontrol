@@ -360,7 +360,7 @@ overview_watch() {
     esac
   }
 
-  local reader=$$
+  local reader=${OMACONTROL_READER:-$PPID}
   {
     local pids=()
     trap 'kill "${pids[@]}" 2>/dev/null' EXIT

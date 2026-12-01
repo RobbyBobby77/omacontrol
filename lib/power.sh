@@ -104,7 +104,7 @@ power_watch() {
   mkdir -p "$POWERPROFILES_STATE" 2>/dev/null
   power_state
 
-  local reader=$$
+  local reader=${OMACONTROL_READER:-$PPID}
   {
     local pids=()
     # The monitors outlive nothing: when this subshell goes, so do they.

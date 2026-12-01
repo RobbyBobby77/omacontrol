@@ -41,6 +41,12 @@
 
 set -uo pipefail
 
+# Who is reading: the shell that started this, for the watchers to outlive no
+# further than it. Not $$ — that is this script, which a watcher keeps alive
+# itself, so a watchdog on it never fired and every shell restart left its
+# watchers running behind it.
+OMACONTROL_READER=$PPID
+
 OMACONTROL_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)"
 # A detached update re-enters here, so this script has to be able to name
 # itself: it is started from the window's own copy, which is not on any PATH.
