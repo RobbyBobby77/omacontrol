@@ -1,12 +1,8 @@
 # OmaControl
 
-> This is RobbyBobby77's fork of [twiking/omacontrol](https://github.com/twiking/omacontrol),
-> installed under its own plugin id (`io.github.robbybobby77.omacontrol`) and
-> updated from this repository.
-
-One window for every Omarchy setting and the machine underneath it: Hyprland,
-keybindings and themes, alongside Wi-Fi, Bluetooth, disks, processes and
-packages.
+One window for every Omarchy setting and the machine underneath it: Bar & Dock,
+Hyprland, keybindings, themes, icons, region and hardware, alongside Wi-Fi,
+Bluetooth, disks, processes, security, packages and agent usage.
 
 <p align="center"><img src="preview.png" alt="The OmaControl window, open on the Overview page" width="600"></p>
 
@@ -252,14 +248,13 @@ way into the rest of each file for anything the page does not cover.
 </tr>
 </table>
 
-## Why I built it
+## Why OmaControl
 
-I wanted a fast overview of everything I could change, and an easier way to find
-out which settings Hyprland actually has. Easier management of keybindings and
-`~/.XCompose` was the other part.
-
-Dropping a few widgets like audio from the bar frees space for ones I get more
-out of. And hopefully someone else finds it useful too.
+Omarchy's configuration is intentionally modular, which makes it clean on disk
+but means settings live across `shell.json`, Hyprland Lua files, app configs,
+`~/.XCompose`, and dozens of CLI commands. OmaControl brings every setting and
+live machine readout into a single keyboard-first window built for Omarchy 4.6+,
+with live search and one-click undo.
 
 ## Install
 
@@ -364,7 +359,7 @@ applying the tmux option, and rolled back if it fails.
 | `nmcli`                      | Network                                               |
 | `bluetoothctl`               | Bluetooth                                             |
 | `upower`, `powerprofilesctl` | Power                                                 |
-| `timedatectl`                | Date & Time                                           |
+| `timedatectl`                | Date & Region                                         |
 | `tmux`, `nvim`, `herdr`      | Their own pages under Configs                         |
 | `xkbcli`                     | Checking a keyboard layout compiles before writing it |
 | `lsblk`, `df`                | Storage                                               |
@@ -388,4 +383,4 @@ The launcher entry it wrote is deleted with it.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Originally based on OmaControl by Tobias Wiking.

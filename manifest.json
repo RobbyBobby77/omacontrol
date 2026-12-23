@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "io.github.robbybobby77.omacontrol",
   "name": "OmaControl",
-  "version": "1.2.0-robby.2",
-  "author": "RobbyBobby77 (fork of OmaControl by Tobias Wiking)",
+  "version": "2.0.0",
+  "author": "RobbyBobby77",
   "license": "MIT",
-  "description": "One window for every Omarchy setting, from Hyprland to your keybindings to tmux. Searchable, and anything you change can be put back.",
+  "description": "One window for every Omarchy setting — Bar & Dock, Hyprland, themes, icons, region, hardware, security, apps, packages, and agent usage. Searchable, with one-click undo.",
   "homepage": "https://github.com/RobbyBobby77/omacontrol",
   "kinds": [
     "bar-widget",

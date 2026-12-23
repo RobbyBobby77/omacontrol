@@ -2,12 +2,12 @@
 Type=Application
 Name=OmaControl
 GenericName=System Settings
-Comment=One window for appearance, bar, windows, input, displays, idle, plugins and compose keys
+Comment=One window for appearance, bar & dock, windows, input, displays, idle, security, region, plugins and agent usage
 Exec=omarchy-shell omacontrol launch
 TryExec=omarchy-shell
 Icon=@ICON@
 Terminal=false
 StartupNotify=false
 Categories=Settings;DesktopSettings;HardwareSettings;
-Keywords=settings;omarchy;hyprland;preferences;appearance;bar;keyboard;audio;display;plugins;
+Keywords=settings;omarchy;hyprland;preferences;appearance;bar;dock;icons;region;language;security;keyboard;audio;display;plugins;
 X-OmaControl-Managed=true
