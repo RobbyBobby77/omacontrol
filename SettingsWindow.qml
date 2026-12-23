@@ -363,13 +363,24 @@ Item {
 
   property var usageLive: null
   property string usageProvider: ""
+  property bool usageRefreshing: false
   readonly property var usage: usageLive !== null ? usageLive : ({})
   function pollUsage(provider) {
     if (provider !== undefined) usageProvider = String(provider)
     var args = usageProvider !== "" ? ["usage", "poll", usageProvider] : ["usage", "poll"]
     pollInto(usagePoll, args)
   }
+  function refreshUsage() {
+    if (usageRefreshProcess.running) return
+    usageRefreshing = true
+    usageRefreshProcess.command = ["bash", root.helperPath, "usage", "refresh"]
+    usageRefreshProcess.running = true
+  }
   Poller { id: usagePoll; onParsed: function(value) { root.usageLive = value } }
+  Process {
+    id: usageRefreshProcess
+    onRunningChanged: if (!running) { root.usageRefreshing = false; root.pollUsage() }
+  }
 
   // Every Hyprland option, for the page that lists them: polled while that
   // page is open, never in the state document — it is three hundred and fifty
@@ -1464,7 +1475,7 @@ Item {
       case "processes": return []
       case "packages": return []
       case "apps": return []
-      case "usage": return []
+      case "usage": return args.length > 1 && String(args[1]) === "set-default" ? ["agents"] : []
       case "news": return []
       case "about": return []
       case "set": return slicesForKey(args.length > 1 ? args[1] : "")
