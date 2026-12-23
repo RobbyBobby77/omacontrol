@@ -22,6 +22,7 @@ GlyphIcon GlyphIcon.qml
 HeroCard HeroCard.qml
 KeyCap KeyCap.qml
 LinkRow LinkRow.qml
+LiveGraph LiveGraph.qml
 Meter Meter.qml
 MinutesRow MinutesRow.qml
 NavCursor NavCursor.qml

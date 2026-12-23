@@ -58,7 +58,8 @@ omarchy plugin remove io.github.robbybobby77.omacontrol
 - **Date & Region**: Display language picker (50 languages, applied live), date/number format locales, Global/China edition, timezone, and NTP sync.
 - **Security**: Expanded with **SSH agent**, **Secure Boot**, **Passwordless login**, **Passwordless sudo**, and **Sudoless Docker** alongside the firewall port/listener audit, Fingerprint, FIDO2, and SSH server.
 - **Hardware & Workflow**: Touchpad & touchscreen on/off switches, keyboard top-row mode (media keys vs `F1–F12`), Herdr theme sync, screensaver switch, crash capture toggle, kernel switcher, and `edge` release channel.
-- **Defaults & Agent Usage**: Full 23-agent catalogue from `omarchy-default-agent`, default dictation backend (`Hex`, `Superwhisper`, `Voxtype`), and dynamic multi-provider / multi-account Agent Usage tracking.
+- **System Monitor (Processes)**: Mission Center–style **Performance**, **Apps**, and **Processes** views with live 60-second rolling graphs and sparklines for CPU (plus per-core bars, clock speed, temperature), Memory, GPU (utilization, VRAM/GTT, thermals, power), Disk I/O, and Network I/O — plus grouped apps, flat/tree process views, instant search & sorting, process inspector, and pause/resume/renice/kill controls.
+- **Defaults & Agent Usage**: Full 23-agent catalogue from `omarchy-default-agent`, default dictation backend (`Hex`, `Superwhisper`, `Voxtype`), and redesigned multi-provider / multi-account Agent Usage dashboard with all-agent comparison and per-model token breakdown.
 
 ## Everything in the Menu
 
@@ -209,8 +210,10 @@ removable drive mounting.
 <td width="50%" valign="top">
 <a href="docs/screenshots/processes.png"><img src="docs/screenshots/processes.png" alt="Processes page"></a><br>
 <b>Processes</b><br>
-Per-core CPU, memory, load, CPU temperature, heaviest apps, and full process
-tree with one-click terminate/renice.
+Mission Center–style live system monitor: <b>Performance</b> (60-second rolling
+graphs for CPU + per-core bars, Memory, GPU, Disk I/O, and Network I/O),
+<b>Apps</b> (grouped by application), and <b>Processes</b> (flat or tree with
+live filter, sortable columns, process inspector, and pause/resume/renice/kill).
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/date-and-time.png"><img src="docs/screenshots/date-and-time.png" alt="Date and Region page"></a><br>
