@@ -261,7 +261,7 @@ Ui.SectionBody {
       label: "Window rules and animations"
       description: "Open looknfeel.lua for anything this page does not cover."
       buttonText: "Edit…"
-      onTriggered: page.app.run(["menu", "run", "style.hyprland"])
+      onTriggered: page.app.editConfig("$HOME/.config/hypr/looknfeel.lua")
     }
   }
 }

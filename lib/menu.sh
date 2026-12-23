@@ -90,7 +90,24 @@ menu_group() {
         check: (.value.checked // "") }]'
 }
 
-agent_entries() { menu_group "setup.default.agent"; }
+# Omarchy 4.5+ dropped `setup.default.agent.*` from the menu and moved the
+# agent catalogue into `omarchy-default-agent` itself. Keep reading the menu
+# when those entries exist, and otherwise read the ids and labels directly from
+# `omarchy-default-agent` so the picker stays in step as Omarchy adds agents.
+agent_entries() {
+  local from_menu script
+  from_menu=$(menu_group "setup.default.agent")
+  if jq -e 'length > 0' >/dev/null 2>&1 <<<"$from_menu"; then
+    printf '%s\n' "$from_menu"
+    return
+  fi
+  script=$(command -v omarchy-default-agent 2>/dev/null)
+  [[ -r ${script:-} ]] || { echo '[]'; return; }
+  sed -nE 's/^[^#]*agent="([^"]+)";[[:space:]]*name="([^"]+)".*/\1\t\2/p' "$script" \
+    | jq -R -s -c '[ split("\n")[] | select(length > 0) | split("\t")
+        | { id: .[0], entry: ("setup.default.agent." + .[0]), label: .[1],
+            icon: "", iconFont: "", action: "", check: "" } ]'
+}
 
 # Each entry carries a bash expression saying whether it is the current choice.
 # They all run in one shell rather than one process per entry: a settings
@@ -115,11 +132,19 @@ menu_group_state() {
 }
 
 agents_state() {
-  local state current
-  state=$(menu_group_state "setup.default.agent")
-  # The agent group's own checked tests already say which is current; the
-  # command is asked only as a fallback for a menu without them.
-  current=$(jq -r '.current' <<<"$state")
+  local entries checked state current
+  entries=$(agent_entries)
+  if jq -e 'any(.[]; .check != "")' >/dev/null 2>&1 <<<"$entries"; then
+    checked=$(evaluate_checks "$entries")
+    state=$(jq -cn --argjson entries "$entries" --argjson checked "${checked:-{\}}" \
+      '{ items: [$entries[] | . + { checked: (($checked[.id]) // false) }] }
+       | . + { current: ((.items[] | select(.checked) | .id) // "") }')
+    current=$(jq -r '.current' <<<"$state")
+  else
+    current=$(capture omarchy-default-agent | head -n1)
+    state=$(jq -cn --argjson entries "$entries" --arg current "$current" \
+      '{ items: [$entries[] | . + { checked: (.id == $current) }], current: $current }')
+  fi
   [[ -n $current && $current != "" ]] || current=$(capture omarchy-default-agent | head -n1)
   jq -c --arg current "$current" '.current = $current' <<<"$state"
 }
@@ -131,23 +156,61 @@ agents_state() {
 menu_run() {
   local id=$1 command
   command=$(menu_entries | jq -r --arg id "$id" '.[$id].action // ""')
+  # Omarchy 4.5+ dropped learn.tmux-keybindings from the menu while keeping the
+  # script itself on PATH.
+  if [[ -z $command && $id == learn.tmux-keybindings ]] && command -v omarchy-menu-tmux-keybindings >/dev/null 2>&1; then
+    command="omarchy-menu-tmux-keybindings"
+  fi
   [[ -n $command ]] || die "menu entry '$id' has no action"
   setsid bash -lc "$command" >/dev/null 2>&1 &
   disown 2>/dev/null || true
 }
 
-# What the Date & Time section shows next to those two actions.
+# What the Date & Time / Region section shows.
 datetime_state() {
-  local zone ntp synced now
+  local zone ntp synced now lang langs formats format_opts region
   zone=$(capture timedatectl show -p Timezone --value)
   ntp=$(capture timedatectl show -p NTP --value)
   synced=$(capture timedatectl show -p NTPSynchronized --value)
   now=$(date '+%Y-%m-%d %H:%M %Z' 2>/dev/null)
 
+  lang=""
+  langs='[]'
+  if command -v omarchy-language >/dev/null 2>&1; then
+    lang=$(capture omarchy-language | head -n1)
+    langs=$(emit_json "$(capture omarchy-language list | jq -R -s -c '[
+      split("\n")[] | select(length > 0) | split("\t")
+      | { value: .[1],
+          label: (if (.[2] // "") != "" and .[2] != .[0] then "\(.[0]) (\(.[2]))" else .[0] end) }
+    ]')" '[]')
+  fi
+
+  formats=""
+  format_opts='[]'
+  if command -v omarchy-region-formats >/dev/null 2>&1; then
+    formats=$(capture omarchy-region-formats | head -n1)
+    format_opts=$(emit_json "$(capture omarchy-region-formats list | jq -R -s -c '
+      [{ value: "default", label: "Match language" }]
+      + [ split("\n")[] | select(length > 0) | split("\t")
+          | { value: .[0],
+              label: (if (.[2] // "") != "" then "\(.[1]) — \(.[2])" else .[1] end) } ]')" '[]')
+  fi
+
+  region=""
+  command -v omarchy-region >/dev/null 2>&1 && region=$(capture omarchy-region | head -n1)
+
   jq -cn --arg zone "$zone" --arg now "$now" \
     --argjson ntp "$([[ $ntp == yes ]] && echo true || echo false)" \
     --argjson synced "$([[ $synced == yes ]] && echo true || echo false)" \
-    '{ timezone: $zone, now: $now, ntp: $ntp, synchronized: $synced }'
+    --arg language "$lang" \
+    --argjson languages "${langs:-[]}" \
+    --arg formats "$formats" \
+    --argjson formatOptions "${format_opts:-[]}" \
+    --arg region "$region" \
+    '{ timezone: $zone, now: $now, ntp: $ntp, synchronized: $synced,
+       language: $language, languages: $languages,
+       formats: $formats, formatOptions: $formatOptions,
+       region: $region }'
 }
 
 agents_cmd() {
@@ -158,7 +221,17 @@ agents_cmd() {
       [[ -n $id ]] || die "no agent given"
       agent_entries | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null \
         || die "unknown agent '$id'"
-      menu_run "setup.default.agent.$id" ;;
+      if menu_entries | jq -e --arg id "setup.default.agent.$id" '(.[$id].action // "") != ""' >/dev/null 2>&1; then
+        menu_run "setup.default.agent.$id"
+      elif omarchy-default-agent --installed "$id" >/dev/null 2>&1; then
+        # Installed agents switch cleanly without spawning an agent window.
+        omarchy-default-agent --select "$id" >/dev/null 2>&1 || die "could not select agent '$id'"
+      else
+        # Uninstalled agents open Omarchy's own installer terminal, which must
+        # outlive this call.
+        setsid bash -lc "omarchy-default-agent $(printf '%q' "$id")" >/dev/null 2>&1 &
+        disown 2>/dev/null || true
+      fi ;;
     *) die "unknown agents action '$action'" ;;
   esac
 }
@@ -242,6 +315,13 @@ search_index() {
   while IFS=$'\t' read -r page file; do
     [[ -n $page && -f $dir/sections/$file ]] || continue
     awk -v page="$page" '
+      # A group with no title must not inherit the heading of the group above
+      # it, or rows like Add spacer show up under Dock in search results.
+      /^[ \t]*Ui\.SettingGroup[ \t]*\{/ {
+        if (label != "") { print page "\t" group "\t" label "\t" desc; label = "" }
+        group = ""
+        next
+      }
       # A group heading gives a row context a search can match on: "blur" finds
       # the settings under Blur even when the word is not in their own labels.
       /^[ \t]*title: "/ {

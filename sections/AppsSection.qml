@@ -426,6 +426,17 @@ Ui.SectionBody {
       onTriggered: if (root.openApp !== null) { root.app.run(["apps", "launch", root.openApp.id]); root.app.hide() }
     }
 
+    Ui.SwitchRow {
+      label: "Pinned to dock"
+      visible: !searchHidden && root.openApp !== null
+      checked: root.openApp !== null
+        && (root.app.dockState.pinned || []).indexOf(String(root.openApp.id)) !== -1
+      onRequested: function(next) {
+        if (root.openApp === null) return
+        root.app.run(["dock", next ? "pin" : "unpin", String(root.openApp.id)])
+      }
+    }
+
     // Uninstalling asks for a password and names every package going with it,
     // so it is pacman's own prompt in a terminal that asks — this window never
     // makes that decision on a button press.

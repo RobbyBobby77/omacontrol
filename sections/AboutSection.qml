@@ -19,6 +19,7 @@ Ui.SectionBody {
 
   readonly property var about: app.about
   readonly property var gpus: about.gpus !== undefined ? about.gpus : []
+  readonly property var kernels: about.kernels !== undefined ? about.kernels : []
   readonly property var waiting: about.waiting !== undefined ? about.waiting : ({})
   readonly property bool hasUptime: about.uptimeSeconds !== null && about.uptimeSeconds !== undefined
 
@@ -218,13 +219,39 @@ Ui.SectionBody {
       label: "Release channel"
       description: root.known(root.about.channel) && root.about.channel !== "stable"
         ? root.about.channel + " takes updates before they reach stable" : ""
-      options: ["stable", "rc", "dev"]
+      options: ["stable", "rc", "edge", "dev"]
       value: root.about.channel !== undefined ? root.about.channel : ""
       onPicked: function(next) {
         if (next === root.about.channel) return
         root.app.run(["about", "channel", next])
         root.app.hide()
       }
+    }
+
+    Ui.Divider { visible: !searchHidden && root.kernels.length > 1 }
+
+    Ui.PickerRow {
+      label: "Kernel"
+      visible: !searchHidden && root.kernels.length > 1
+      description: "Takes effect on next reboot."
+      options: root.kernels
+      value: root.about.activeKernel !== undefined ? String(root.about.activeKernel) : ""
+      onPicked: function(next) {
+        if (next === root.about.activeKernel) return
+        root.app.run(["about", "kernel", next])
+        root.app.hide()
+      }
+    }
+
+    Ui.Divider { visible: !searchHidden }
+
+    Ui.SwitchRow {
+      label: "Crash capture"
+      description: "Notifies when an application crashes and saves a diagnostic report."
+      checked: root.app.state.crashCapture !== false
+      onRequested: function(next) { root.app.set("crash-capture", next ? "true" : "false") }
+      changed: root.app.isChanged("crash-capture")
+      onResetRequested: root.app.resetSetting("crash-capture")
     }
   }
 }

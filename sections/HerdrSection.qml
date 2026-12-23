@@ -59,6 +59,15 @@ Ui.SectionBody {
       changed: page.app.isChanged("herdr:ui.hide_tab_bar_when_single_tab")
       onResetRequested: page.app.resetSetting("herdr:ui.hide_tab_bar_when_single_tab")
     }
+
+    Ui.SwitchRow {
+      label: "Sync Omarchy theme"
+      description: "Mirrors theme changes to and from your Herdr machines."
+      checked: page.app.hardware.herdrThemeSync === true
+      onRequested: function(next) { page.app.set("herdr-theme-sync", next ? "true" : "false") }
+      changed: page.app.isChanged("herdr-theme-sync")
+      onResetRequested: page.app.resetSetting("herdr-theme-sync")
+    }
   }
 
   Ui.SettingGroup {

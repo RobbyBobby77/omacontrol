@@ -32,7 +32,16 @@ Ui.SectionBody {
     }
 
     Ui.PickerRow {
+      label: "Dictation"
+      visible: !searchHidden && page.app.groupOptions("dictation").length > 0
+      value: page.app.group("dictation").current
+      options: page.app.groupOptions("dictation")
+      onPicked: function(next) { page.app.run(["menu", "run", "setup.default.dictation." + next]) }
+    }
+
+    Ui.PickerRow {
       label: "Coding agent"
+      searchable: true
       value: page.app.agentsState.current !== undefined ? String(page.app.agentsState.current) : ""
       options: page.app.agentOptions()
       onPicked: function(next) { page.app.run(["agents", "run", next]) }

@@ -74,6 +74,26 @@ Ui.SectionBody {
     }
   }
 
+  Ui.SettingGroup {
+    title: "Hardware"
+    visible: !searchEmpty && page.app.hardware.keyboardTopRow !== undefined && page.app.hardware.keyboardTopRow !== ""
+
+    Ui.ChoiceRow {
+      label: "Top row keys"
+      description: "Whether the top row sends media controls or F1–F12 without holding Fn."
+      value: page.app.hardware.keyboardTopRow !== undefined ? String(page.app.hardware.keyboardTopRow) : "mediakeys"
+      options: [
+        { value: "mediakeys", label: "Media keys" },
+        { value: "fnkeys", label: "F1–F12" }
+      ]
+      onPicked: function(next) {
+        if (next === page.app.hardware.keyboardTopRow) return
+        page.app.hide()
+        page.app.set("keyboard-toprow", next)
+      }
+    }
+  }
+
   // One group per keyboard, for the ones that should not follow the settings
   // above — an external board on a different layout, say.
 

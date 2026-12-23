@@ -27,9 +27,11 @@ about_state() {
   par_run waiting about_waiting
   par_run age about_os_age
   par_run branding about_branding
+  par_run activekernel about_active_kernel
+  par_run kernels about_kernels
   par_wait
 
-  local fetch version channel updated compositor disk age branding chassis waiting updatedAt
+  local fetch version channel updated compositor disk age branding chassis waiting updatedAt activekernel kernels
   fetch=$(par_get fetch '[]')
   version=$(par_get version '')
   channel=$(par_get channel '')
@@ -40,6 +42,8 @@ about_state() {
   waiting=$(emit_json "$(par_get waiting '{}')" '{}')
   age=$(par_get age null)
   branding=$(par_get branding '')
+  activekernel=$(par_get activekernel '')
+  kernels=$(emit_json "$(par_get kernels '[]')" '[]')
   par_end
   updatedAt=$(about_epoch "$updated")
 
@@ -54,7 +58,9 @@ about_state() {
     --arg branding "$branding" \
     --arg chassis "$chassis" \
     --argjson waiting "$waiting" \
-    --argjson updatedAt "${updatedAt:-null}" '''
+    --argjson updatedAt "${updatedAt:-null}" \
+    --arg activeKernel "$activekernel" \
+    --argjson kernels "${kernels:-[]}" '''
     # fastfetch answers as a list of modules; keyed by type it reads like a
     # record, which is what every line below wants.
     ( reduce $fetch[] as $m ({}; .[$m.type] = $m.result) ) as $f
@@ -83,7 +89,9 @@ about_state() {
         waiting: $waiting,
         compositor: $compositor,
         osAgeDays: $age,
-        branding: $branding
+        branding: $branding,
+        activeKernel: $activeKernel,
+        kernels: $kernels
       }'''
 }
 
@@ -155,17 +163,28 @@ about_branding() {
   [[ -r $file ]] && read_file "$file" || true
 }
 
+about_active_kernel() {
+  command -v omarchy-kernel >/dev/null 2>&1 && capture omarchy-kernel get | head -n1 || true
+}
+
+about_kernels() {
+  command -v omarchy-kernel >/dev/null 2>&1 && capture omarchy-kernel list | lines_to_array || echo '[]'
+}
+
 about_cmd() {
   case ${1:-state} in
     state|poll) about_state ;;
-    channel) shift; [[ -n ${1:-} ]] || die "usage: omacontrol about channel <stable|rc|dev>"
+    channel) shift; [[ -n ${1:-} ]] || die "usage: omacontrol about channel <stable|rc|edge|dev>"
       # Changing channel changes what every future update pulls, so it goes
       # through Omarchy's own command and its confirmation.
       setsid -f omarchy-launch-floating-terminal-with-presentation \
         "omarchy-channel-set $1" >/dev/null 2>&1 ;;
+    kernel) shift; [[ -n ${1:-} ]] || die "usage: omacontrol about kernel <name>"
+      setsid -f omarchy-launch-floating-terminal-with-presentation \
+        "omarchy-kernel set $(printf '%q' "$1")" >/dev/null 2>&1 ;;
     # One block of text, the way a bug report wants it.
     copy) about_text | wl-copy 2>/dev/null || die "could not copy" ;;
-    *) die "usage: omacontrol about state|poll|channel <name>|copy" ;;
+    *) die "usage: omacontrol about state|poll|channel <name>|kernel <name>|copy" ;;
   esac
 }
 

@@ -113,6 +113,9 @@ themes_backgrounds() {
 # `omarchy-plymouth-switcher` builds exactly this list to hand to its own
 # picker; it is read rather than run, since running it opens that picker.
 unlock_list() {
+  # Omarchy 4.5+ replaced Plymouth unlock themes with automatic theme splash
+  # colours; leave the section hidden when the legacy commands are absent.
+  command -v omarchy-plymouth-list >/dev/null 2>&1 || { echo '[]'; return; }
   local current rows="" name dir preview
   current=$(capture omarchy-plymouth-current)
   [[ -n $current ]] || current=default
@@ -149,6 +152,7 @@ theme_title() {
 unlock_set() {
   local name=${1:-}
   [[ -n $name ]] || die "no unlock screen given"
+  command -v omarchy-plymouth-list >/dev/null 2>&1 || die "unlock screens are not managed on this version of Omarchy"
   if [[ $name == default ]]; then
     setsid -f omarchy-launch-floating-terminal-with-presentation \
       "omarchy-plymouth-reset" >/dev/null 2>&1

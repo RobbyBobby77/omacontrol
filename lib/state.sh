@@ -19,6 +19,58 @@ state_themes() { capture omarchy-theme-list | grep -v '^\.' | lines_to_array; }
 state_fonts() { capture omarchy font list | lines_to_array; }
 state_theme() { capture omarchy-theme-current | head -n1; }
 state_font() { capture omarchy font current | head -n1; }
+state_icons_list() { command -v omarchy-icons-list >/dev/null 2>&1 && capture omarchy-icons-list | lines_to_array || echo '[]'; }
+state_icon_set() { command -v omarchy-icons-current >/dev/null 2>&1 && capture omarchy-icons-current | head -n1 || true; }
+state_workspace_layout() { command -v omarchy-hyprland-workspace-layout-default >/dev/null 2>&1 && capture omarchy-hyprland-workspace-layout-default | head -n1 || true; }
+state_screensaver_enabled() {
+  if command -v omarchy-toggle-enabled >/dev/null 2>&1 && omarchy-toggle-enabled screensaver-off 2>/dev/null; then
+    echo false
+  else
+    echo true
+  fi
+}
+state_crash_capture() {
+  if command -v omarchy-toggle-enabled >/dev/null 2>&1 && omarchy-toggle-enabled crash-capture-off 2>/dev/null; then
+    echo false
+  else
+    echo true
+  fi
+}
+state_touchpad_enabled() {
+  [[ -f $HOME_DIR/.local/state/omarchy/toggles/hypr/touchpad-disabled-name ]] && echo false || echo true
+}
+state_touchscreen_enabled() {
+  [[ -f $HOME_DIR/.local/state/omarchy/toggles/hypr/touchscreen-disabled-name ]] && echo false || echo true
+}
+state_herdr_theme_sync() {
+  if command -v omarchy-toggle-enabled >/dev/null 2>&1 && omarchy-toggle-enabled herdr-theme-sync 2>/dev/null; then
+    echo true
+  else
+    echo false
+  fi
+}
+state_hardware() {
+  local has_tp=false has_ts=false toprow=""
+  command -v omarchy-hw-touchpad >/dev/null 2>&1 && omarchy-hw-touchpad >/dev/null 2>&1 && has_tp=true
+  command -v omarchy-hw-touchscreen >/dev/null 2>&1 && omarchy-hw-touchscreen >/dev/null 2>&1 && has_ts=true
+  if command -v omarchy-device-keyboard-toprow >/dev/null 2>&1; then
+    toprow=$(capture omarchy-device-keyboard-toprow | head -n1)
+    [[ $toprow == mediakeys || $toprow == fnkeys ]] || toprow=""
+  fi
+  jq -cn \
+    --argjson hasTouchpad "$has_tp" \
+    --argjson touchpadEnabled "$(state_touchpad_enabled)" \
+    --argjson hasTouchscreen "$has_ts" \
+    --argjson touchscreenEnabled "$(state_touchscreen_enabled)" \
+    --arg keyboardTopRow "$toprow" \
+    --argjson herdrThemeSync "$(state_herdr_theme_sync)" \
+    '{ hasTouchpad: $hasTouchpad,
+       touchpadEnabled: $touchpadEnabled,
+       hasTouchscreen: $hasTouchscreen,
+       touchscreenEnabled: $touchscreenEnabled,
+       keyboardTopRow: $keyboardTopRow,
+       herdrThemeSync: $herdrThemeSync }'
+}
 state_textscale() { capture omarchy display text size | grep -oE '[0-9]+(\.[0-9]+)?' | head -n1; }
 state_monitors() { monitor_state 2>/dev/null || echo '[]'; }
 
@@ -50,8 +102,10 @@ state_changed() {
 # or the other depending on which read answered last.
 BAR_STATE_JQ='{
   position: (($cfg.bar.position // "top") | tostring),
-  transparent: (($cfg.bar.transparent // false) == true),
-  centerAnchor: (($cfg.bar.centerAnchor // "") | tostring),
+  # Omarchy 4.5 replaced the transparent flag with a three-way look. The bar
+  # reads only an explicit transparent: false as opaque, so a config with
+  # neither key draws clear, and saying opaque here would show the wrong one.
+  background: (($cfg.bar.background // (if $cfg.bar.transparent == false then "opaque" else "none" end)) | tostring),
   # The gear absent from the bar has no entry, and reads as every default.
   gear: ([ ($cfg.bar.layout // {})[][]? | select(.id == "io.github.robbybobby77.omacontrol") ]
     | (first // {}) | {
@@ -59,14 +113,15 @@ BAR_STATE_JQ='{
       networkWarning: (.showNetworkWarning != false),
       batteryWarnings: (.showBatteryWarnings != false)
     }),
+  hasClock: ([ ($cfg.bar.layout // {})[][]? | select(.id == "omarchy.clock") ] | length > 0),
+  clockFormat: (([ ($cfg.bar.layout // {})[][]? | select(.id == "omarchy.clock") | .format ] | first) // "dddd HH:mm"),
+  hasPower: ([ ($cfg.bar.layout // {})[][]? | select(.id == "omarchy.power") ] | length > 0),
+  batteryPercent: (([ ($cfg.bar.layout // {})[][]? | select(.id == "omarchy.power") | .showPercentage ] | first) == true),
   # Just the ids, in bar order: the window pairs them with the plugin
   # list for names. Settings needed by this page are read separately;
   # the rest stay in shell.json for the widget to read.
-  layout: {
-    left: [($cfg.bar.layout.left // [])[] | .id],
-    center: [($cfg.bar.layout.center // [])[] | .id],
-    right: [($cfg.bar.layout.right // [])[] | .id]
-  },
+  layout: ([ "left", "centerBegin", "center", "centerEnd", "right", "tray" ]
+    | map({ key: ., value: [($cfg.bar.layout[.] // [])[] | .id] }) | from_entries),
   # A spacer is nothing but its width, so a row cannot describe itself
   # without it. Null for every other widget, and in step with the ids
   # above, since a spacer is named by its place rather than by an id.
@@ -74,11 +129,19 @@ BAR_STATE_JQ='{
   # id, so the width is read from there and not from a nested object.
   # (No apostrophes in here: this whole filter is one single-quoted
   # string, and one would end it.)
-  sizes: {
-    left: [($cfg.bar.layout.left // [])[] | if .id == "omarchy.spacer" then ((.size // 12) | tonumber? // 12) else null end],
-    center: [($cfg.bar.layout.center // [])[] | if .id == "omarchy.spacer" then ((.size // 12) | tonumber? // 12) else null end],
-    right: [($cfg.bar.layout.right // [])[] | if .id == "omarchy.spacer" then ((.size // 12) | tonumber? // 12) else null end]
-  }
+  sizes: ([ "left", "centerBegin", "center", "centerEnd", "right", "tray" ]
+    | map({ key: ., value: [($cfg.bar.layout[.] // [])[]
+        | if .id == "omarchy.spacer" then ((.size // 12) | tonumber? // 12) else null end] })
+    | from_entries)
+}'
+
+# Read as `omarchy dock` reads it (Omarchy 4.5+), honouring legacy autohide and
+# backdrop keys when the newer fields are absent.
+DOCK_STATE_JQ='{
+  position: (($cfg.dock.position // "bottom") | tostring),
+  visibility: (($cfg.dock.visibility // (if $cfg.dock.autohide == true then "hidden" else "first-app" end)) | tostring),
+  background: (($cfg.dock.background // (if $cfg.dock.backdrop == false then "none" elif $cfg.dock.backdrop == true then "glassy" else "auto" end)) | tostring),
+  pinned: ($dockPinned // $cfg.dock.pinned // [])
 }'
 
 # A scoped read. The window answers a click with one of these: a bar edit
@@ -105,19 +168,26 @@ BAR_STATE_JQ='{
 state_slice() {
   local name=${1:-}
   case $name in
-    # Straight from shell.json, and the only two that need no producer at all.
+    # Straight from shell.json, and the ones that need no producer at all.
     bar) jq -cn --argjson cfg "$(read_shell_json)" "{ bar: $BAR_STATE_JQ }" ;;
-    idle) jq -cn --argjson cfg "$(read_shell_json)" \
+    dock) jq -cn --argjson cfg "$(read_shell_json)" --argjson dockPinned "$(dock_pinned_list)" "{ dock: $DOCK_STATE_JQ }" ;;
+    idle) jq -cn --argjson cfg "$(read_shell_json)" --argjson ss "$(state_screensaver_enabled)" \
       '{ idle: { screensaver: (($cfg.idle.screensaver // 150) | tonumber? // 150),
-                 lock: (($cfg.idle.lock // 300) | tonumber? // 300) } }' ;;
+                 lock: (($cfg.idle.lock // 300) | tonumber? // 300),
+                 screensaverEnabled: $ss } }' ;;
+    crashCapture) jq -cn --argjson v "$(state_crash_capture)" '{ crashCapture: $v }' ;;
+    hardware) jq -cn --argjson v "$(state_hardware)" '{ hardware: $v }' ;;
 
     # Words rather than documents, so they are quoted as words.
     theme) jq -cn --arg v "$(state_theme)" '{ theme: $v }' ;;
     font) jq -cn --arg v "$(state_font)" '{ font: $v }' ;;
+    iconSet) jq -cn --arg v "$(state_icon_set)" '{ iconSet: $v }' ;;
+    workspaceLayout) jq -cn --arg v "$(state_workspace_layout)" '{ workspaceLayout: $v }' ;;
     textScale) jq -cn --arg v "$(state_textscale)" '{ textScale: (($v | tonumber?) // 1) }' ;;
 
     themes) jq -cn --argjson v "$(state_themes)" '{ themes: $v }' ;;
     fonts) jq -cn --argjson v "$(state_fonts)" '{ fonts: $v }' ;;
+    icons) jq -cn --argjson v "$(state_icons_list)" '{ icons: $v }' ;;
     nightlight) jq -cn --argjson v "$(nightlight_enabled)" '{ nightlight: $v }' ;;
 
     hypr) jq -cn --argjson v "$(state_hypr)" '{ hypr: $v }' ;;
@@ -143,10 +213,11 @@ state_slice() {
     audio) jq -cn --argjson v "$(audio_state)" '{ audio: $v }' ;;
     groups) jq -cn \
       --argjson browser "$(menu_group_state setup.default.browser)" \
+      --argjson dictation "$(menu_group_state setup.default.dictation)" \
       --argjson terminal "$(menu_group_state setup.default.terminal)" \
       --argjson editor "$(menu_group_state setup.default.editor)" \
       --argjson dns "$(menu_group_state setup.network.dns)" \
-      '{ groups: { browser: $browser, terminal: $terminal, editor: $editor, dns: $dns } }' ;;
+      '{ groups: { browser: $browser, dictation: $dictation, terminal: $terminal, editor: $editor, dns: $dns } }' ;;
 
     # searchIndex is deliberately absent: half of it is the rest of the
     # document, so it is only ever as fresh as a whole read.
@@ -185,7 +256,7 @@ state() {
   # Named slices answer on their own; with nothing named, the whole document.
   if (( $# > 0 )); then state_slices "$@"; return; fi
 
-  local cfg themes fonts theme font nightlight hypr hyprchanged searchindex monitors compose plugins pluginupdates selfupdate agents groups iconfonts datetime herdr textscale workspaces branding
+  local cfg themes fonts icons theme font iconset workspacelayout screensaveron crashcapture dockpinned hardware nightlight hypr hyprchanged searchindex monitors compose plugins pluginupdates selfupdate agents groups iconfonts datetime herdr textscale workspaces branding
   cfg=$(read_shell_json)
 
   # Before the block, both of them: this is the one part of a state read that
@@ -197,8 +268,15 @@ state() {
   par_begin
   par_run themes state_themes
   par_run fonts state_fonts
+  par_run icons state_icons_list
   par_run theme state_theme
   par_run font state_font
+  par_run iconset state_icon_set
+  par_run workspacelayout state_workspace_layout
+  par_run screensaveron state_screensaver_enabled
+  par_run crashcapture state_crash_capture
+  par_run dockpinned dock_pinned_list
+  par_run hardware state_hardware
   par_run textscale state_textscale
   par_run nightlight nightlight_enabled
   par_run hypr state_hypr
@@ -210,6 +288,7 @@ state() {
   par_run selfupdate self_update_state
   par_run agents agents_state
   par_run browser menu_group_state setup.default.browser
+  par_run dictation menu_group_state setup.default.dictation
   par_run terminal menu_group_state setup.default.terminal
   par_run editor menu_group_state setup.default.editor
   par_run dns menu_group_state setup.network.dns
@@ -231,8 +310,15 @@ state() {
 
   themes=$(par_get themes '[]')
   fonts=$(par_get fonts '[]')
+  icons=$(par_get icons '[]')
   theme=$(par_get theme)
   font=$(par_get font)
+  iconset=$(par_get iconset)
+  workspacelayout=$(par_get workspacelayout)
+  screensaveron=$(par_get screensaveron true)
+  crashcapture=$(par_get crashcapture true)
+  dockpinned=$(par_get dockpinned '[]')
+  hardware=$(par_get hardware '{}')
   textscale=$(par_get textscale)
   nightlight=$(par_get nightlight false)
   hypr=$(par_get hypr '{}')
@@ -245,10 +331,11 @@ state() {
   agents=$(par_get agents null)
   groups=$(jq -cn \
     --argjson browser "$(par_get browser '{}')" \
+    --argjson dictation "$(par_get dictation '{}')" \
     --argjson terminal "$(par_get terminal '{}')" \
     --argjson editor "$(par_get editor '{}')" \
     --argjson dns "$(par_get dns '{}')" \
-    '{ browser: $browser, terminal: $terminal, editor: $editor, dns: $dns }')
+    '{ browser: $browser, dictation: $dictation, terminal: $terminal, editor: $editor, dns: $dns }')
   iconfonts=$(par_get iconfonts '{}')
   branding=$(par_get branding '{}')
   datetime=$(par_get datetime '{}')
@@ -296,8 +383,15 @@ state() {
     --argjson cfg "$cfg" \
     --argjson themes "${themes:-[]}" \
     --argjson fonts "${fonts:-[]}" \
+    --argjson icons "${icons:-[]}" \
     --arg theme "$theme" \
     --arg font "$font" \
+    --arg iconSet "$iconset" \
+    --arg workspaceLayout "$workspacelayout" \
+    --argjson screensaverEnabled "${screensaveron:-true}" \
+    --argjson crashCapture "${crashcapture:-true}" \
+    --argjson dockPinned "${dockpinned:-[]}" \
+    --argjson hardware "${hardware:-{\}}" \
     --argjson nightlight "${nightlight:-false}" \
     --argjson hypr "${hypr:-{\}}" \
     --argjson hyprChanged "${hyprchanged:-[]}" \
@@ -326,12 +420,19 @@ state() {
       themes: $themes,
       font: $font,
       fonts: $fonts,
+      iconSet: $iconSet,
+      icons: $icons,
+      workspaceLayout: $workspaceLayout,
       nightlight: $nightlight,
       textScale: (($textScale | tonumber?) // 1),
       bar: '"$BAR_STATE_JQ"',
+      dock: '"$DOCK_STATE_JQ"',
+      crashCapture: $crashCapture,
+      hardware: $hardware,
       idle: {
         screensaver: (($cfg.idle.screensaver // 150) | tonumber? // 150),
-        lock: (($cfg.idle.lock // 300) | tonumber? // 300)
+        lock: (($cfg.idle.lock // 300) | tonumber? // 300),
+        screensaverEnabled: $screensaverEnabled
       },
       hypr: $hypr,
       # The settings this window has written, so a page can say which of its

@@ -294,7 +294,9 @@ render_managed_lua() {
 }
 
 render_managed_conf() {
-  local store=$1 body="" keyword value
+  # key and spec local too: an unscoped loop variable empties the caller's own
+  # key, and every setter calls this from inside one through edit_store.
+  local store=$1 body="" keyword value key spec
   while read -r key; do
     spec=$(hypr_keyword "$key") || continue
     keyword=${spec%% *}

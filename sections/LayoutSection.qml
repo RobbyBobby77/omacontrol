@@ -12,6 +12,26 @@ Ui.SectionBody {
   property var app: null
 
   readonly property string engine: String(app.hyprValue("layout", "dwindle"))
+  readonly property string workspaceLayout: app.state.workspaceLayout !== undefined ? String(app.state.workspaceLayout) : ""
+
+  Ui.SettingGroup {
+    title: "Workspaces"
+    visible: !searchEmpty && page.workspaceLayout !== ""
+
+    Ui.ChoiceRow {
+      label: "Default workspace layout"
+      description: "Tiling, floating, or scrolling for empty and new workspaces. Workspaces with windows keep their own."
+      value: page.workspaceLayout
+      options: [
+        { value: "dwindle", label: "Tiling" },
+        { value: "floating", label: "Floating" },
+        { value: "scrolling", label: "Scrolling" }
+      ]
+      onPicked: function(next) { page.app.set("workspace-layout", next) }
+      changed: page.app.isChanged("workspace-layout")
+      onResetRequested: page.app.resetSetting("workspace-layout")
+    }
+  }
 
   Ui.SettingGroup {
     title: "Engine"

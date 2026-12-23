@@ -50,6 +50,15 @@ Ui.SectionBody {
     title: "Touchpad"
 
     Ui.SwitchRow {
+      label: "Touchpad enabled"
+      visible: !searchHidden && page.app.hardware.hasTouchpad === true
+      checked: page.app.hardware.touchpadEnabled !== false
+      onRequested: function(next) { page.app.set("touchpad-enabled", next ? "true" : "false") }
+      changed: page.app.isChanged("touchpad-enabled")
+      onResetRequested: page.app.resetSetting("touchpad-enabled")
+    }
+
+    Ui.SwitchRow {
       label: "Natural scrolling"
       checked: page.app.hyprValue("natural-scroll", false) === true
       onRequested: function(next) { page.app.setHypr("natural-scroll", next ? "true" : "false") }
@@ -88,6 +97,20 @@ Ui.SectionBody {
       onCommitted: function(next) { page.app.setHypr("scroll-factor", next) }
       changed: page.app.isChanged("scroll-factor")
       onResetRequested: page.app.resetSetting("scroll-factor")
+    }
+  }
+
+  Ui.SettingGroup {
+    title: "Touchscreen"
+    visible: !searchEmpty && page.app.hardware.hasTouchscreen === true
+
+    Ui.SwitchRow {
+      label: "Touchscreen enabled"
+      description: "Turns touch input on or off for the display."
+      checked: page.app.hardware.touchscreenEnabled !== false
+      onRequested: function(next) { page.app.set("touchscreen-enabled", next ? "true" : "false") }
+      changed: page.app.isChanged("touchscreen-enabled")
+      onResetRequested: page.app.resetSetting("touchscreen-enabled")
     }
   }
 

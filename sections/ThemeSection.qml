@@ -13,9 +13,26 @@ Ui.SectionBody {
   // on a timer: a theme changes when someone changes it.
   Component.onCompleted: app.readThemes()
 
+  readonly property var iconSets: app.state.icons !== undefined ? app.state.icons : []
+
   // Which tile the click claimed is held by the window, not here: applying a
   // theme can rebuild this page, and a mark that dies with the page is a ring
   // that jumps back to the old theme half way through the switch.
+
+  Ui.SettingGroup {
+    title: "Icons"
+    visible: !searchEmpty && page.iconSets.length > 0
+
+    Ui.PickerRow {
+      label: "Icon set"
+      description: "App icon style, drawn in the current theme's colours."
+      value: page.app.state.iconSet !== undefined ? String(page.app.state.iconSet) : ""
+      options: page.iconSets
+      onPicked: function(next) { page.app.set("icons", next) }
+      changed: page.app.isChanged("icons")
+      onResetRequested: page.app.resetSetting("icons")
+    }
+  }
 
   Ui.SettingGroup {
     // The page is called Theme and the pictures are the choice, so a heading

@@ -111,10 +111,38 @@ overview_superwhisper() {
     else { on: false, note: "Getting ready" } end''' 2>/dev/null)" '{"on":false,"note":"Not answering"}'
 }
 
-# Which one the switch drives: voxtype where it is set up, else Superwhisper.
+# Hex, for a desktop that dictates with it. `hex status --json` exits 3 when
+# Hex is not running and never launches it.
+overview_hex() {
+  command -v hex >/dev/null 2>&1 || { echo '{"available":false}'; return; }
+  local status rc
+  status=$(capture hex status --json)
+  rc=$?
+  if (( rc == 3 )) || [[ -z $status ]]; then
+    echo '{"on":false,"note":"Not running"}'
+    return
+  fi
+  emit_json "$(jq -c '''
+    if (.capture.recording // "none") == "dictation" then { on: true, note: "Recording" }
+    else { on: false, note: "Ready" } end''' <<<"$status" 2>/dev/null)" '{"on":false,"note":"Not answering"}'
+}
+
+# Which one the switch drives: Omarchy's configured default dictation backend
+# when present, else whichever backend is set up on this machine.
 dictation_engine() {
+  local preferred
+  preferred=$(capture omarchy-default-dictation | head -n1)
+  case ${preferred:-} in
+    voxtype)
+      [[ $(overview_voxtype | jq -r 'if has("available") then .available else true end') != false ]] && { echo voxtype; return; } ;;
+    superwhisper)
+      command -v superwhisper >/dev/null 2>&1 && { echo superwhisper; return; } ;;
+    hex)
+      command -v hex >/dev/null 2>&1 && { echo hex; return; } ;;
+  esac
   if [[ $(overview_voxtype | jq -r 'if has("available") then .available else true end') != false ]]; then echo voxtype
   elif command -v superwhisper >/dev/null 2>&1; then echo superwhisper
+  elif command -v hex >/dev/null 2>&1; then echo hex
   fi
 }
 
@@ -122,6 +150,7 @@ overview_dictation() {
   case $(dictation_engine) in
     voxtype) overview_voxtype ;;
     superwhisper) overview_superwhisper ;;
+    hex) overview_hex ;;
     *) echo '{"available":false}' ;;
   esac
 }
@@ -420,11 +449,16 @@ overview_cmd() {
         dnd) capture_err omarchy-toggle-notification-silencing ;;
         awake) capture_err omarchy-toggle-idle ;;
         dictation)
-          case $(dictation_engine) in
-            voxtype) setsid -f voxtype record toggle >/dev/null 2>&1 ;;
-            superwhisper) setsid -f superwhisper record >/dev/null 2>&1 ;;
-            *) die "no dictation app is set up" ;;
-          esac ;;
+          if command -v omarchy-dictation >/dev/null 2>&1 && omarchy-default-dictation >/dev/null 2>&1; then
+            setsid -f omarchy-dictation toggle >/dev/null 2>&1
+          else
+            case $(dictation_engine) in
+              voxtype) setsid -f voxtype record toggle >/dev/null 2>&1 ;;
+              superwhisper) setsid -f superwhisper record >/dev/null 2>&1 ;;
+              hex) setsid -f omarchy-dictation-hex toggle >/dev/null 2>&1 ;;
+              *) die "no dictation app is set up" ;;
+            esac
+          fi ;;
         *) die "usage: omacontrol overview toggle nightlight|dnd|awake|dictation" ;;
       esac ;;
     # Waving a notice away is remembered for a day, not for ever: the

@@ -261,15 +261,19 @@ processes_state() {
   list=$(processes_build "$(par_get sample)" "$(par_get table)" "$(par_get containers)")
   par_end
 
-  jq -cn \
+  # The tree goes in on stdin. On a busy machine it passes 128 KiB, and the
+  # kernel refuses any one argv or environment string longer than that, so as
+  # an --argjson it failed the whole read with "Argument list too long" and the
+  # page drew nothing.
+  printf '%s' "${list:-{\}}" | jq -c \
     --argjson cpu "${cpu:-null}" \
     --argjson cores "${cores:-[]}" \
     --argjson memory "${memory:-{\}}" \
     --argjson load "${load:-{\}}" \
-    --argjson list "${list:-{\}}" \
     --argjson temperature "${temp:-null}" \
-    '{ cpu: $cpu, cores: $cores, memory: $memory, load: $load, temperature: $temperature,
-       tree: ($list.tree // []), busiest: ($list.busiest // []), heaviest: ($list.heaviest // []) }'
+    '. as $list
+     | { cpu: $cpu, cores: $cores, memory: $memory, load: $load, temperature: $temperature,
+         tree: ($list.tree // []), busiest: ($list.busiest // []), heaviest: ($list.heaviest // []) }'
 }
 
 # Whatever the machine is willing to call the CPU's temperature. Nothing at all
@@ -281,8 +285,11 @@ processes_temperature() {
     | jq -r '[ to_entries[] | select(.key | test("coretemp|k10temp|zenpower"))
                | .value | to_entries[] | select(.key | test("Package|Tctl|Tdie"))
                | .value | to_entries[] | select(.key | endswith("_input")) | .value ]
-             | first // empty' 2>/dev/null)
-  [[ -n ${degrees:-} ]] && printf '%.0f' "$degrees" || printf 'null'
+             | first // empty | round' 2>/dev/null)
+  # Rounded by jq, not by printf '%.0f': bash's printf reads the number in the
+  # reader's locale, so under es_CO "51.375" is not a number, it printed
+  # "51null", and the whole page came back empty.
+  [[ -n ${degrees:-} ]] && printf '%s' "$degrees" || printf 'null'
 }
 
 # A row in the top lists is every process of one program, so ending it ends

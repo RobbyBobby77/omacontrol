@@ -19,6 +19,14 @@ Ui.SectionBody {
   readonly property var limits: app.usage.limits !== undefined ? app.usage.limits : []
   readonly property var days: app.usage.days !== undefined ? app.usage.days : []
   readonly property var models: app.usage.models !== undefined ? app.usage.models : []
+  readonly property var providers: app.usage.providers !== undefined ? app.usage.providers : []
+  readonly property var accounts: app.usage.accounts !== undefined ? app.usage.accounts : []
+  readonly property var providerOptions: {
+    var out = []
+    for (var i = 0; i < providers.length; i++)
+      out.push({ value: String(providers[i].id), label: String(providers[i].name || providers[i].id) })
+    return out
+  }
 
   // The busiest day the bars are measured against. On the page root and not on
   // the Item that draws them: a QML binding resolves names against its own
@@ -54,7 +62,9 @@ Ui.SectionBody {
   property Component headerControl: Component {
     Ui.Chip {
       text: "Refresh"
-      onClicked: page.app.run(["usage", "refresh"])
+      onClicked: page.app.run(page.app.usageProvider !== ""
+        ? ["usage", "refresh", page.app.usageProvider]
+        : ["usage", "refresh"])
     }
   }
 
@@ -69,11 +79,72 @@ Ui.SectionBody {
   }
 
   Ui.SettingGroup {
+    visible: !searchEmpty && page.providerOptions.length > 1
+
+    Ui.ChoiceRow {
+      label: "Provider"
+      value: page.app.usage.provider !== undefined ? String(page.app.usage.provider) : ""
+      options: page.providerOptions
+      onPicked: function(next) { page.app.pollUsage(next) }
+    }
+  }
+
+  Ui.SettingGroup {
+    title: "Accounts"
+    visible: !searchEmpty && page.accounts.length > 1
+
+    Ui.DataTable {
+      columns: [
+        { title: "Account", weight: 1.6 },
+        { title: "Plan", weight: 1 },
+        { title: "Peak limit", weight: 1.4 },
+        { title: "", weight: 0.9, align: "right" }
+      ]
+      rows: {
+        var out = []
+        for (var i = 0; i < page.accounts.length; i++) {
+          var a = page.accounts[i]
+          var pct = a.topPercent !== null && a.topPercent !== undefined ? Number(a.topPercent) : -1
+          out.push({ cells: [
+            { text: a.label, strong: a.active === true, tag: a.active === true ? "Active" : (a.email || "") },
+            { text: a.plan || (a.signedIn === true ? "Signed in" : "Signed out") },
+            pct >= 0
+              ? { text: pct + " %", meter: pct / 100, warn: pct >= 80 }
+              : { text: "\u2014" },
+            a.active === true
+              ? { text: "" }
+              : { action: "Use", id: a.id, actionEnabled: a.signedIn === true }
+          ] })
+        }
+        return out
+      }
+      onRowAction: function(index, id) {
+        page.app.run(["usage", "account-use", String(page.app.usage.provider), String(id)])
+      }
+    }
+
+    Ui.NumberRow {
+      label: "Switch threshold"
+      description: "Percentage full at which Omarchy offers to switch to another account."
+      suffix: "%"
+      visible: !searchHidden && page.app.usage.accountThreshold !== null && page.app.usage.accountThreshold !== undefined
+      from: 50
+      to: 100
+      step: 5
+      value: page.app.usage.accountThreshold !== null && page.app.usage.accountThreshold !== undefined
+        ? Number(page.app.usage.accountThreshold) : 95
+      onCommitted: function(next) {
+        page.app.run(["usage", "account-threshold", String(page.app.usage.provider), String(next)])
+      }
+    }
+  }
+
+  Ui.SettingGroup {
     visible: !searchEmpty && page.app.usage.provider !== undefined && page.app.usage.provider === ""
 
     Ui.ReadingRow {
       label: "No agent usage to report"
-      description: "Nothing on this machine collects it. Omarchy ships collectors for Claude Code, Codex and Fireworks."
+      description: "Nothing on this machine collects agent usage yet."
     }
   }
 

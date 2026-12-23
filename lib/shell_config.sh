@@ -17,11 +17,13 @@ edit_shell_json() {
 
 # ------------------------------------------------------------- bar layout
 #
-# A bar widget lives in one of three sections, in a definite order, and carries
+# A bar widget lives in one of the bar's sections, in a definite order, and carries
 # its own settings in the same object. Every edit here moves that object whole:
 # rebuilding it from the id alone would quietly drop the widget's settings.
 
-BAR_SECTIONS='["left","center","right"]'
+# The order the bar draws them in (Omarchy 4.5+). centerBegin and centerEnd hang
+# off either edge of center; tray is drawn inside the tray's drawer.
+BAR_SECTIONS='["left","centerBegin","center","centerEnd","right","tray"]'
 
 bar_widget_section() {
   local id=$1
@@ -43,8 +45,8 @@ bar_widget_section() {
 # moment ago cannot resize the widget that has since moved into that slot.
 bar_check_section() {
   case $1 in
-    left | center | right) ;;
-    *) die "expected left, center or right" ;;
+    left | centerBegin | center | centerEnd | right | tray) ;;
+    *) die "expected left, centerBegin, center, centerEnd, right or tray" ;;
   esac
 }
 
@@ -70,20 +72,14 @@ bar_check_at() {
 bar_move() {
   local id=$1 target=$2
   [[ -n $id ]] || die "no widget id given"
-  case $target in
-    left | center | right) ;;
-    *) die "expected left, center or right" ;;
-  esac
+  bar_check_section "$target"
   [[ -n $(bar_widget_section "$id") ]] || die "'$id' is not in the bar"
 
-  edit_shell_json --arg id "$id" --arg target "$target" '
+  edit_shell_json --arg id "$id" --arg target "$target" --argjson sections "$BAR_SECTIONS" '
     .bar //= {}
     | .bar.layout //= {}
-    | ([(.bar.layout.left // []), (.bar.layout.center // []), (.bar.layout.right // [])]
-       | flatten | map(select(.id == $id)) | first) as $widget
-    | .bar.layout.left = ((.bar.layout.left // []) | map(select(.id != $id)))
-    | .bar.layout.center = ((.bar.layout.center // []) | map(select(.id != $id)))
-    | .bar.layout.right = ((.bar.layout.right // []) | map(select(.id != $id)))
+    | ([$sections[] as $s | (.bar.layout[$s] // [])[]] | map(select(.id == $id)) | first) as $widget
+    | reduce $sections[] as $s (.; if .bar.layout[$s] then .bar.layout[$s] |= map(select(.id != $id)) else . end)
     | .bar.layout[$target] = ((.bar.layout[$target] // []) + [$widget])'
 }
 
@@ -299,5 +295,48 @@ bar_cmd() {
     disable) bar_disable "${1:-}" ;;
     hidden) bar_hidden ;;
     *) die "unknown bar action '$action'" ;;
+  esac
+}
+
+# ---------------------------------------------------------------------- dock
+#
+# Pinned apps live in shell.json under .dock.pinned; omarchy-dock owns the
+# normalization, default-pin fallback and deduplication, so every mutation goes
+# through it.
+dock_pinned_list() {
+  if command -v omarchy-dock >/dev/null 2>&1; then
+    capture omarchy-dock pinned | lines_to_array
+  else
+    read_shell_json | jq -c '.dock.pinned // []'
+  fi
+}
+
+dock_shift() {
+  local index=${1:-} direction=${2:-}
+  [[ $index =~ ^[0-9]+$ ]] || die "'$index' is not a place in the dock"
+  case $direction in
+    up | down) ;;
+    *) die "expected up or down" ;;
+  esac
+  local list next=()
+  list=$(dock_pinned_list)
+  mapfile -t next < <(jq -r --argjson i "$index" --arg d "$direction" '
+    ($i + (if $d == "up" then -1 else 1 end)) as $to
+    | if $to < 0 or $to >= length then .[]
+      else (.[$i] as $moved | .[$to] as $displaced | .[$i] = $displaced | .[$to] = $moved) | .[]
+      end' <<<"$list")
+  ((${#next[@]})) || return 0
+  omarchy dock pinned "${next[@]}" >/dev/null 2>&1 || die "could not reorder pinned apps"
+}
+
+dock_cmd() {
+  local action=${1:-}
+  shift || true
+  case $action in
+    pin) [[ -n ${1:-} ]] || die "no app id given"; omarchy dock pin "$1" >/dev/null 2>&1 || die "could not pin '$1'" ;;
+    unpin) [[ -n ${1:-} ]] || die "no app id given"; omarchy dock unpin "$1" >/dev/null 2>&1 || die "could not unpin '$1'" ;;
+    shift) dock_shift "${1:-}" "${2:-}" ;;
+    defaults) omarchy dock defaults >/dev/null 2>&1 || die "could not restore dock defaults" ;;
+    *) die "unknown dock action '$action'" ;;
   esac
 }

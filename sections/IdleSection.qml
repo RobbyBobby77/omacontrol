@@ -16,8 +16,18 @@ Ui.SectionBody {
   Ui.SettingGroup {
     title: "Timeouts"
 
+    Ui.SwitchRow {
+      label: "Screensaver"
+      description: "Shows the branding animation when the machine goes idle."
+      checked: page.app.idleState.screensaverEnabled !== false
+      onRequested: function(next) { page.app.set("screensaver-enabled", next ? "true" : "false") }
+      changed: page.app.isChanged("screensaver-enabled")
+      onResetRequested: page.app.resetSetting("screensaver-enabled")
+    }
+
     Ui.MinutesRow {
       label: "Screensaver after"
+      enabled: page.app.idleState.screensaverEnabled !== false
       seconds: page.app.idleState.screensaver !== undefined ? Number(page.app.idleState.screensaver) : 150
       onCommitted: function(mins) { page.app.set("idle-screensaver", mins * 60) }
       changed: page.app.isChanged("idle-screensaver")

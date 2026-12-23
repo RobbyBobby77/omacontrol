@@ -69,8 +69,9 @@ this one.
 <td width="50%" valign="top">
 <a href="docs/screenshots/appearance.png"><img src="docs/screenshots/appearance.png" alt="Appearance page, on the theme picker"></a><br>
 <b>Appearance</b><br>
-Theme, font and text size, and wallpaper, each picked from previews. Plus
-branding: the text or image on the screensaver and the About screen.
+Theme, app icon set, font and text size, and wallpaper, each picked from
+previews. Plus branding: the text or image on the screensaver and the About
+screen.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/effects.png"><img src="docs/screenshots/effects.png" alt="Effects page"></a><br>
@@ -82,16 +83,18 @@ Hyprland has for them.
 <tr>
 <td width="50%" valign="top">
 <a href="docs/screenshots/bar.png"><img src="docs/screenshots/bar.png" alt="Bar page"></a><br>
-<b>Bar</b><br>
-Position, transparency, which widget the centre is anchored on, and which
-widgets sit left, centre and right — moved, added, disabled and spaced out.
+<b>Bar & Dock</b><br>
+Bar position, background (opaque, glassy, clear), clock format, battery
+percentage, and every widget across all six bar sections — moved, added,
+disabled and spaced out. Plus dock position, visibility, background, and pinned
+apps.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/windows.png"><img src="docs/screenshots/windows.png" alt="Windows page, on the general settings"></a><br>
 <b>Windows</b><br>
-Gaps, borders, rounding, snapping, opacity, dimming and animations. The
-tiling layout — dwindle, master or scrolling — and how each one splits. And
-window groups: the tab bar's height, titles, rounding and gradients.
+Gaps, borders, rounding, snapping, opacity, dimming and animations. Default
+workspace layout (tiling, floating, or scrolling), the tiling engine — dwindle,
+master or scrolling — and window groups.
 </td>
 </tr>
 <tr>
@@ -106,19 +109,19 @@ themselves: name, display, layout, kept when empty, borderless.
 <td width="50%" valign="top">
 <a href="docs/screenshots/keyboard.png"><img src="docs/screenshots/keyboard.png" alt="Keyboard page, on the keybindings"></a><br>
 <b>Keyboard</b><br>
-Layouts, variant, options and repeat rate, with one keyboard allowed to
-differ from the rest. Browse every keybinding you have, add your own, turn
-Omarchy's off and put them back, with no Lua. And your <code>~/.XCompose</code>
-sequences as a list you can add to and remove from.
+Layouts, variant, options, repeat rate, and top-row key mode (media vs F1–F12),
+with one keyboard allowed to differ from the rest. Browse every keybinding you
+have, add your own, turn Omarchy's off and put them back, with no Lua. And your
+<code>~/.XCompose</code> sequences as a list you can add to and remove from.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <a href="docs/screenshots/mouse-and-touchpad.png"><img src="docs/screenshots/mouse-and-touchpad.png" alt="Mouse and touchpad page"></a><br>
 <b>Mouse & touchpad</b><br>
-Sensitivity, acceleration, focus follows mouse, natural scrolling, tap to
-click, two-finger right click, disable while typing and scroll speed — and
-one device can differ from the rest.
+Sensitivity, acceleration, focus follows mouse, touchpad and touchscreen
+on/off, natural scrolling, tap to click, two-finger right click, disable while
+typing and scroll speed — and one device can differ from the rest.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/sound.png"><img src="docs/screenshots/sound.png" alt="Sound page"></a><br>
@@ -153,8 +156,8 @@ at on battery and plugged in.
 <td width="50%" valign="top">
 <a href="docs/screenshots/idle-and-lock.png"><img src="docs/screenshots/idle-and-lock.png" alt="Idle and Lock page"></a><br>
 <b>Idle & Lock</b><br>
-How long before the screensaver starts and the screen locks, and the
-animation shown at start-up and while unlocking.
+Enable or disable the screensaver, set how long before the screensaver starts
+and the screen locks, and pick an unlock screen on older Omarchy setups.
 </td>
 </tr>
 <tr>
@@ -162,8 +165,8 @@ animation shown at start-up and while unlocking.
 <a href="docs/screenshots/security.png"><img src="docs/screenshots/security.png" alt="Security page"></a><br>
 <b>Security</b><br>
 Which incoming connections the firewall lets in, from where, and what is
-listening behind them. Set up a fingerprint reader, a FIDO2 key or the SSH
-server.
+listening behind them. Manage fingerprint, FIDO2, SSH server, SSH agent, Secure
+Boot, passwordless login, passwordless sudo, and sudoless Docker.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/storage.png"><img src="docs/screenshots/storage.png" alt="Storage page"></a><br>
@@ -181,9 +184,9 @@ a tree. End something without leaving for a terminal.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/date-and-time.png"><img src="docs/screenshots/date-and-time.png" alt="Date and Time page"></a><br>
-<b>Date & Time</b><br>
-The timezone, and whether the clock is synchronised — with a resync when it
-is not.
+<b>Date & Region</b><br>
+Timezone, clock synchronisation, display language (50 languages), date and
+number formats, and Global/China edition.
 </td>
 </tr>
 <tr>
@@ -191,8 +194,8 @@ is not.
 <a href="docs/screenshots/about.png"><img src="docs/screenshots/about.png" alt="About page"></a><br>
 <b>About</b><br>
 What this machine is — model, CPU, GPU, memory, disk, kernel, compositor —
-as one block you can copy into a bug report. When it was last updated, and
-the release channel it follows.
+as one block you can copy into a bug report. Release channel (stable, rc, edge,
+dev), kernel switcher, crash capture toggle, and when it was last updated.
 </td>
 <td width="50%" valign="top"></td>
 </tr>
@@ -205,15 +208,16 @@ the release channel it follows.
 <td width="50%" valign="top">
 <a href="docs/screenshots/default-apps.png"><img src="docs/screenshots/default-apps.png" alt="Default Apps page"></a><br>
 <b>Default Apps</b><br>
-The browser, terminal, editor and coding agent everything else opens. One
-you have not installed yet is set up the first time you pick it.
+The browser, terminal, editor, dictation backend and coding agent everything
+else opens. One you have not installed yet is set up the first time you pick
+it.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/apps.png"><img src="docs/screenshots/apps.png" alt="Apps page"></a><br>
 <b>Apps</b><br>
 Every application in the launcher, with its version, the workspace it opens
-on, whether it starts at login and what it is the default for. Make a new
-web app or terminal app, or uninstall one.
+on, whether it starts at login, whether it is pinned to the dock, and what it
+is the default for. Make a new web app or terminal app, or uninstall one.
 </td>
 </tr>
 <tr>
@@ -235,8 +239,9 @@ update them, remove them, and add new ones from plugins.omarchy.org.
 <td width="50%" valign="top">
 <a href="docs/screenshots/usage.png"><img src="docs/screenshots/usage.png" alt="Agent usage page"></a><br>
 <b>Usage</b><br>
-Where your coding agent's rate limits stand, what it spent over the last
-week, and which models it went to.
+Rate limits, 7-day activity, and model breakdown across every active coding
+agent on the machine — plus multi-account switching and auto-switch thresholds
+for Claude, Codex, and Grok.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/configs.png"><img src="docs/screenshots/configs.png" alt="Configs page, on tmux"></a><br>

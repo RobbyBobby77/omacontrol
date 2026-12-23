@@ -135,7 +135,7 @@ security_firewall() {
 # they enrol a print or register a key, so a setup that failed halfway would
 # read as done. PAM is the last thing either writes, so the line in sudo's
 # stack is the answer.
-SECURITY_SIGN_IN=(fingerprint fido2 sshd)
+SECURITY_SIGN_IN=(fingerprint fido2 sshd secure-boot passwordless-login passwordless-sudo sudoless-docker ssh-agent)
 
 # Whether sshd takes a password, read the way sshd reads it: the first value
 # of a keyword wins, an Include is read where it stands, and everything from
@@ -175,25 +175,56 @@ security_sign_in() {
     | "if \($when); then echo \"\($id)\t\($side)\ttrue\"; else echo \"\($id)\t\($side)\tfalse\"; fi"' \
     "${SECURITY_SIGN_IN[@]}")
   local fingerprint=false fido2=false sshd_running=false passwords entries
+  local secure_boot=false pw_login=false pw_sudo=false sudoless_docker=false docker_installed=false ssh_agent=false
   grep -q 'pam_fprintd\.so' "$SECURITY_PAM_SUDO" 2>/dev/null && fingerprint=true
   grep -q 'pam_u2f\.so' "$SECURITY_PAM_SUDO" 2>/dev/null && fido2=true
   # Started by hand and never enabled is still a server taking connections.
   [[ $(capture systemctl is-active sshd) == active ]] && sshd_running=true
   passwords=$(security_sshd_passwords)
+  local sb_var="/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+  if [[ -r $sb_var ]] && [[ $(od -An -t u1 -j 4 -N 1 "$sb_var" 2>/dev/null | tr -d '[:space:]') == "1" ]]; then
+    secure_boot=true
+  fi
+  if command -v omarchy-setup-security-passwordless-login >/dev/null 2>&1 \
+     && omarchy-setup-security-passwordless-login --active >/dev/null 2>&1; then
+    pw_login=true
+  fi
+  if command -v omarchy-sudo-passwordless >/dev/null 2>&1 \
+     && omarchy-sudo-passwordless --active >/dev/null 2>&1; then
+    pw_sudo=true
+  fi
+  if command -v docker >/dev/null 2>&1; then
+    docker_installed=true
+    if command -v omarchy-sudo-docker >/dev/null 2>&1 \
+       && ! omarchy-sudo-docker --configured >/dev/null 2>&1; then
+      sudoless_docker=true
+    fi
+  fi
+  systemctl --user -q is-enabled gcr-ssh-agent.socket 2>/dev/null && ssh_agent=true
   # An Omarchy older than these entries, or a menu someone has trimmed, has
   # nothing for a button to run.
   entries=$(menu_entries | jq -c --args '. as $menu | [$ARGS.positional[] as $id
+    | ($id == "ssh-agent") as $isAgent
     | { key: $id, value: { canSetup: ($menu | has("setup.security." + $id)),
-                           canRemove: ($menu | has("remove.security." + $id)) } }] | from_entries' \
+                           canRemove: ($menu | has((if $isAgent then "remove.service." else "remove.security." end) + $id)) } }] | from_entries' \
     "${SECURITY_SIGN_IN[@]}")
   capture bash -c "$script" | jq -R -s -c \
     --argjson fingerprint "$fingerprint" --argjson fido2 "$fido2" \
     --argjson running "$sshd_running" --argjson passwords "$(emit_json "$passwords" null)" \
+    --argjson secureBoot "$secure_boot" --argjson pwLogin "$pw_login" \
+    --argjson pwSudo "$pw_sudo" --argjson sudolessDocker "$sudoless_docker" \
+    --argjson dockerInstalled "$docker_installed" --argjson sshAgent "$ssh_agent" \
     --argjson entries "$(emit_json "$entries" '{}')" '
     split("\n") | map(select(length > 0) | split("\t"))
     | reduce .[] as $r ({}; .[$r[0]][if $r[1] == "setup" then "available" else "active" end] = ($r[2] == "true"))
     | .fingerprint.active = $fingerprint | .fido2.active = $fido2
     | .sshd.active = (.sshd.active == true or $running) | .sshd.passwords = $passwords
+    | .["secure-boot"].active = $secureBoot
+    | .["passwordless-login"].active = $pwLogin
+    | .["passwordless-sudo"].active = $pwSudo
+    | .["sudoless-docker"].available = $dockerInstalled
+    | .["sudoless-docker"].active = $sudolessDocker
+    | .["ssh-agent"].active = $sshAgent
     | . * $entries'
 }
 

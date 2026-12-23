@@ -29,11 +29,26 @@ setting_current() {
   case ${1:-} in
     theme) omarchy-theme-current 2>/dev/null | head -n1 ;;
     font) omarchy font current 2>/dev/null | head -n1 ;;
+    icons) omarchy-icons-current 2>/dev/null | head -n1 ;;
+    workspace-layout) omarchy-hyprland-workspace-layout-default 2>/dev/null | head -n1 ;;
+    language) omarchy-language 2>/dev/null | head -n1 ;;
+    region-formats) omarchy-region-formats 2>/dev/null | head -n1 ;;
     text-scale) omarchy display text size 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)?' | head -n1 ;;
     nightlight) nightlight_enabled ;;
     bar-position) jq -r '.bar.position // "top"' <<<"$(read_shell_json)" ;;
-    bar-transparent) jq -r '((.bar.transparent // false) | tostring)' <<<"$(read_shell_json)" ;;
-    bar-center-anchor) jq -r '.bar.centerAnchor // ""' <<<"$(read_shell_json)" ;;
+    # Read as the bar reads it (see BAR_STATE_JQ), or a reset puts back an
+    # opaque bar that was clear before.
+    bar-background) jq -r '.bar.background // (if .bar.transparent == false then "opaque" else "none" end)' <<<"$(read_shell_json)" ;;
+    bar-clock-format) jq -r '([ (.bar.layout // {})[][]? | select(.id == "omarchy.clock") | .format ] | first) // "dddd HH:mm"' <<<"$(read_shell_json)" ;;
+    bar-battery-percent) jq -r '(([ (.bar.layout // {})[][]? | select(.id == "omarchy.power") | .showPercentage ] | first) == true) | tostring' <<<"$(read_shell_json)" ;;
+    dock-position) jq -r '.dock.position // "bottom"' <<<"$(read_shell_json)" ;;
+    dock-visibility) jq -r '.dock.visibility // (if .dock.autohide == true then "hidden" else "first-app" end)' <<<"$(read_shell_json)" ;;
+    dock-background) jq -r '.dock.background // (if .dock.backdrop == false then "none" elif .dock.backdrop == true then "glassy" else "auto" end)' <<<"$(read_shell_json)" ;;
+    screensaver-enabled) state_screensaver_enabled ;;
+    crash-capture) state_crash_capture ;;
+    touchpad-enabled) state_touchpad_enabled ;;
+    touchscreen-enabled) state_touchscreen_enabled ;;
+    herdr-theme-sync) state_herdr_theme_sync ;;
     bar-active-switch-count|bar-network-warning|bar-battery-warnings)
       jq -r --arg field "$(gear_field "$1")" '[ (.bar.layout // {})[][]?
         | select(.id == "io.github.robbybobby77.omacontrol") | .[$field] ] | first | . != false' \
@@ -115,13 +130,42 @@ track_write() {
   fi
 }
 
-# The keys this window has written and what they were before it did.
+# The keys this window has written and what they were before it did. A
+# bar-transparent record is a background changed before the background had
+# three values, and the page shows it as one; a bar-center-anchor record is
+# about a setting nothing reads any more, so it is not a change to show.
 written_changed() {
-  jq -c '(.written // {}) | keys' <<<"$(read_store)"
+  jq -c '(.written // {}) | keys
+    | map(select(. != "bar-center-anchor"))
+    | map(if . == "bar-transparent" then "bar-background" else . end) | unique' <<<"$(read_store)"
+}
+
+# Up to 1.2.0 the bar had an on/off Transparent switch and a centred-widget
+# picker, and a change to either was recorded as bar-transparent or
+# bar-center-anchor. Both settings are gone, so a record left under either
+# could never be put back and stopped Undo all short.
+# - bar-transparent becomes the background it stood for, the way Omarchy reads
+#   transparent: true is clear, false is opaque. Where both exist the older
+#   record holds the value from before either change, so it is the one kept.
+# - bar-center-anchor is dropped. Omarchy no longer reads centerAnchor, so
+#   there is nothing to put back.
+written_migrate_bar_settings() {
+  jq -e '(.written // {}) | has("bar-transparent") or has("bar-center-anchor")' \
+    <<<"$(read_store)" >/dev/null || return 0
+  note_store '.written |= (
+      del(.["bar-center-anchor"])
+      | if has("bar-transparent") then
+          (if .["bar-transparent"] == "true" then "none" else "opaque" end) as $background
+          | del(.["bar-transparent"]) | .["bar-background"] = $background
+        else . end)'
 }
 
 set_key() {
   local key=${1:-} value=${2:-}
+
+  # Before the write, so a background set back to what an old record says it
+  # was clears the mark instead of leaving that record behind.
+  [[ $key == bar-background ]] && written_migrate_bar_settings
 
   if setting_tracked "$key"; then
     # Unlike a Hyprland key there is nothing to delete — the value has to be
@@ -154,6 +198,14 @@ set_key_apply() {
       extras_set opaque-windows "$value" false ;;
     theme) [[ -n $value ]] || die "no theme given"; omarchy-theme-set "$value" ;;
     font) [[ -n $value ]] || die "no font given"; omarchy font set "$value" ;;
+    icons) [[ -n $value ]] || die "no icon set given"; omarchy-icons-set "$value" ;;
+    workspace-layout)
+      case $value in
+        dwindle|floating|scrolling) omarchy-hyprland-workspace-layout-default "$value" >/dev/null 2>&1 ;;
+        *) die "bad workspace layout '$value'" ;;
+      esac ;;
+    language) [[ -n $value ]] || die "no language given"; omarchy-language "$value" >/dev/null 2>&1 ;;
+    region-formats) [[ -n $value ]] || die "no format locale given"; omarchy-region-formats "$value" >/dev/null 2>&1 ;;
     text-scale) [[ -n $value ]] || die "no text size given"; omarchy display text size "$value" ;;
     nightlight)
       # The toggle script has no absolute set, so only flip when the requested
@@ -181,14 +233,54 @@ set_key_apply() {
         top|bottom|left|right) omarchy bar position "$value" ;;
         *) die "bad bar position '$value'" ;;
       esac ;;
-    bar-transparent)
+    bar-background)
       case $value in
-        true|false|toggle) omarchy bar transparent "$value" ;;
-        *) die "bad bar transparency '$value'" ;;
+        opaque|glassy|none) omarchy bar background "$value" ;;
+        *) die "bad bar background '$value'" ;;
       esac ;;
-    bar-center-anchor)
-      [[ -n $value ]] || die "no widget id given"
-      edit_shell_json '.bar = ((.bar // {}) | .centerAnchor = $id)' --arg id "$value" ;;
+    bar-clock-format)
+      [[ -n $value ]] || die "no clock format given"
+      omarchy bar set omarchy.clock format "$value" >/dev/null 2>&1 ;;
+    bar-battery-percent)
+      [[ $value == true || $value == false ]] || die "'$value' is not true or false"
+      omarchy bar set omarchy.power showPercentage "$value" --json >/dev/null 2>&1 ;;
+    dock-position)
+      case $value in
+        top|bottom|left|right) omarchy dock position "$value" ;;
+        *) die "bad dock position '$value'" ;;
+      esac ;;
+    dock-visibility)
+      case $value in
+        always|first-app|hidden|off) omarchy dock visibility "$value" ;;
+        *) die "bad dock visibility '$value'" ;;
+      esac ;;
+    dock-background)
+      case $value in
+        auto|glassy|none) omarchy dock background "$value" ;;
+        *) die "bad dock background '$value'" ;;
+      esac ;;
+    screensaver-enabled)
+      [[ $value == true || $value == false ]] || die "'$value' is not true or false"
+      [[ $(state_screensaver_enabled) == "$value" ]] || omarchy-toggle-screensaver >/dev/null 2>&1 ;;
+    crash-capture)
+      [[ $value == true || $value == false ]] || die "'$value' is not true or false"
+      [[ $(state_crash_capture) == "$value" ]] || omarchy-toggle-crash-capture >/dev/null 2>&1 ;;
+    touchpad-enabled)
+      [[ $value == true || $value == false ]] || die "'$value' is not true or false"
+      [[ $value == true ]] && omarchy-device-touchpad on >/dev/null 2>&1 || omarchy-device-touchpad off >/dev/null 2>&1 ;;
+    touchscreen-enabled)
+      [[ $value == true || $value == false ]] || die "'$value' is not true or false"
+      [[ $value == true ]] && omarchy-device-touchscreen on >/dev/null 2>&1 || omarchy-device-touchscreen off >/dev/null 2>&1 ;;
+    herdr-theme-sync)
+      [[ $value == true || $value == false ]] || die "'$value' is not true or false"
+      [[ $(state_herdr_theme_sync) == "$value" ]] || omarchy-toggle-theme-sync >/dev/null 2>&1 ;;
+    keyboard-toprow)
+      case $value in
+        mediakeys|fnkeys)
+          setsid -f omarchy-launch-floating-terminal-with-presentation \
+            "omarchy-device-keyboard-toprow $value" >/dev/null 2>&1 ;;
+        *) die "bad keyboard top row mode '$value'" ;;
+      esac ;;
     bar-active-switch-count|bar-network-warning|bar-battery-warnings)
       [[ $value == true || $value == false ]] || die "'$value' is not true or false"
       edit_shell_json '(.bar.layout[]?[]? | select(.id == "io.github.robbybobby77.omacontrol"))
@@ -273,6 +365,12 @@ compose_cmd() {
 setting_reset() {
   local key=${1:-}
   [[ -n $key ]] || die "no setting given"
+
+  case $key in
+    --all|bar-background|bar-transparent|bar-center-anchor) written_migrate_bar_settings ;;
+  esac
+  [[ $key == bar-center-anchor ]] && return 0
+  [[ $key == bar-transparent ]] && key=bar-background
 
   # Everything this window has a hand in, each by its own way back. The
   # per-device overrides go through the same door as the rest rather than

@@ -78,6 +78,8 @@ Item {
 
   readonly property var hypr: state.hypr !== undefined ? state.hypr : ({})
   readonly property var barState: state.bar !== undefined ? state.bar : ({})
+  readonly property var dockState: state.dock !== undefined ? state.dock : ({})
+  readonly property var hardware: state.hardware !== undefined ? state.hardware : ({})
   readonly property var idleState: state.idle !== undefined ? state.idle : ({})
   readonly property var monitors: state.monitors !== undefined ? state.monitors : []
   readonly property var composeEntries: state.compose !== undefined ? state.compose : []
@@ -360,8 +362,13 @@ Item {
   Poller { id: brightnessPoll; onParsed: function(value) { root.displayBrightness = value } }
 
   property var usageLive: null
+  property string usageProvider: ""
   readonly property var usage: usageLive !== null ? usageLive : ({})
-  function pollUsage() { pollInto(usagePoll, ["usage", "poll"]) }
+  function pollUsage(provider) {
+    if (provider !== undefined) usageProvider = String(provider)
+    var args = usageProvider !== "" ? ["usage", "poll", usageProvider] : ["usage", "poll"]
+    pollInto(usagePoll, args)
+  }
   Poller { id: usagePoll; onParsed: function(value) { root.usageLive = value } }
 
   // Every Hyprland option, for the page that lists them: polled while that
@@ -949,7 +956,7 @@ Item {
   function setNvim(key, value) { run(["nvim", "set", key, String(value)]) }
 
   function editConfig(path) {
-    editProcess.command = ["bash", "-lc", "omarchy-launch-config-editor \"" + path + "\""]
+    editProcess.command = ["bash", "-lc", "omarchy-launch-editor \"" + path + "\""]
     editProcess.running = true
   }
 
@@ -1435,6 +1442,7 @@ Item {
     if (!args || args.length === 0) return []
     switch (String(args[0])) {
       case "bar": return ["bar"]
+      case "dock": return ["dock"]
       case "plugin": return ["plugins", "pluginUpdates", "selfUpdate"]
       case "keys": return ["bindings"]
       case "workspaces": return ["workspaces"]
@@ -1493,12 +1501,19 @@ Item {
   function slicesForKey(key) {
     var name = String(key || "")
     if (name.indexOf("bar-") === 0) return ["bar", "hyprChanged"]
-    if (name.indexOf("idle-") === 0) return ["idle", "hyprChanged"]
+    if (name.indexOf("dock-") === 0) return ["dock", "hyprChanged"]
+    if (name.indexOf("idle-") === 0 || name === "screensaver-enabled") return ["idle", "hyprChanged"]
+    if (name === "crash-capture") return ["crashCapture", "hyprChanged"]
+    if (name === "touchpad-enabled" || name === "touchscreen-enabled" || name === "herdr-theme-sync")
+      return ["hardware", "hyprChanged"]
     if (name.indexOf("monitor") === 0) return ["monitors", "hyprChanged"]
     if (name.indexOf("herdr:") === 0) return ["herdr", "hyprChanged"]
     if (name.indexOf("tmux:") === 0) return ["tmux", "hyprChanged"]
     if (name.indexOf("nvim:") === 0) return ["nvim", "hyprChanged"]
     if (name === "font") return ["font", "hyprChanged"]
+    if (name === "icons") return ["iconSet", "hyprChanged"]
+    if (name === "workspace-layout") return ["workspaceLayout", "hyprChanged"]
+    if (name === "language" || name === "region-formats") return ["datetime", "hyprChanged"]
     if (name === "text-scale") return ["textScale", "hyprChanged"]
     if (name === "nightlight") return ["nightlight"]
     // A theme moves more than it is asked to — colours, fonts, the bar — so
@@ -1666,7 +1681,7 @@ Item {
     { title: "Experience", items: [
       { id: "look", label: "Appearance", icon: "\uf1fc", pages: ["theme", "font", "wallpaper", "branding"] },
       { id: "fx", label: "Effects", icon: "\uf0d0", pages: ["effects"] },
-      { id: "bar", label: "Bar", icon: "\uf0c9", pages: ["bar"] },
+      { id: "bar", label: "Bar & Dock", icon: "\uf0c9", pages: ["bar"] },
       { id: "wm", label: "Windows", icon: "\uf2d0", pages: ["windows", "layout", "groups"] },
       { id: "ws", label: "Workspaces", icon: "\uf00a", pages: ["workspaces"] },
       { id: "kb", label: "Keyboard", icon: "\uf11c", pages: ["keyboard", "bindings", "compose"] },
@@ -1684,7 +1699,7 @@ Item {
       { id: "security", label: "Security", icon: "\uf132", pages: ["security"] },
       { id: "disk", label: "Storage", icon: "\uf0a0", pages: ["disk"] },
       { id: "proc", label: "Processes", icon: "\uf080", pages: ["processes"] },
-      { id: "time", label: "Date & Time", icon: "\uf017", pages: ["datetime"] },
+      { id: "time", label: "Date & Region", icon: "\uf017", pages: ["datetime"] },
       { id: "about", label: "About", icon: "\uf05a", pages: ["about"] }
     ] },
     { title: "Apps & Packages", items: [
@@ -1734,7 +1749,7 @@ Item {
     "bluetooth": "Bluetooth",
     "audio": "Audio",
     "displays": "Displays",
-    "bar": "Bar",
+    "bar": "Bar & Dock",
     "effects": "Effects",
     // "General", not "Windows": the rail is already called Windows, and a page
     // that repeats its rail's name tells the reader nothing — the crumb read
@@ -1754,7 +1769,7 @@ Item {
     "security": "Security",
     "disk": "Disk",
     "processes": "Processes",
-    "datetime": "Date & Time",
+    "datetime": "Date & Region",
     "about": "About",
     "apps.list": "Apps",
     "apps.defaults": "Defaults",

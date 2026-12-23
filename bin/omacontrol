@@ -77,6 +77,7 @@ case ${1:-state} in
   reset) shift; setting_reset "${1:-}" ;;
   plugin) shift; plugin_cmd "$@" ;;
   bar) shift; bar_cmd "$@" ;;
+  dock) shift; dock_cmd "$@" ;;
   search) search_index ;;
   compose) shift; compose_cmd "$@" ;;
   agents) shift; agents_cmd "$@" ;;
@@ -118,8 +119,9 @@ usage:
   omacontrol plugin directory | directory-fetch | directory-refresh
                                          (what plugins.omarchy.org says: verified, author, hearts)
   omacontrol search                      (every setting the pages declare, for the search box)
-  omacontrol bar move <widget-id> left|center|right | bar shift <widget-id> up|down
+  omacontrol bar move <widget-id> left|centerBegin|center|centerEnd|right|tray | bar shift <widget-id> up|down
                  | bar enable|disable <widget-id>   (in or out of the bar, settings and place kept)
+  omacontrol dock pin <id> | unpin <id> | shift <index> up|down | defaults
   omacontrol menu run <entry-id>            (runs an Omarchy menu entry's action)
   omacontrol herdr state | set <key> <value>
   omacontrol tmux state | tmux set <option> <value>
@@ -145,9 +147,9 @@ usage:
                  | remove <name> | pick | site <name> | log
   omacontrol security poll              (the firewall's open ports, what is behind them, and how you sign in)
   omacontrol hosts list | edit                (/etc/hosts: what it adds, and the reader's editor to change it)
-  omacontrol usage poll | refresh [provider]
+  omacontrol usage poll [provider] | refresh [provider]
   omacontrol news poll | fetch | stale | open <url>
-  omacontrol about poll | channel <stable|rc|dev> | copy
+  omacontrol about poll | channel <stable|rc|edge|dev> | copy
 USAGE
     exit 1 ;;
 esac

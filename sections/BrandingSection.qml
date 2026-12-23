@@ -29,7 +29,7 @@ Ui.SectionBody {
     Ui.BrandingRow {
       onChose: function(variant) {
         page.app.hide()
-        page.app.run(["menu", "run", "style.screensaver." + variant])
+        page.app.run(["menu", "run", "appearance.branding.screensaver." + variant])
       }
     }
   }
@@ -45,7 +45,7 @@ Ui.SectionBody {
     Ui.BrandingRow {
       onChose: function(variant) {
         page.app.hide()
-        page.app.run(["menu", "run", "style.about." + variant])
+        page.app.run(["menu", "run", "appearance.branding.about." + variant])
       }
     }
   }

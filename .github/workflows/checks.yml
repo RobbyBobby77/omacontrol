@@ -39,3 +39,6 @@ jobs:
 
       - name: Battery reading
         run: bash tests/power.sh
+
+      - name: Omarchy 4.5/4.6 compatibility
+        run: bash tests/omarchy46.sh

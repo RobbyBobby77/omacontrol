@@ -180,5 +180,71 @@ Ui.SectionBody {
       actionEnabled: page.canRun("sshd")
       onTriggered: { page.app.run(["menu", "run", page.entryFor("sshd")]); page.app.hide() }
     }
+
+    Ui.ActionRow {
+      label: "SSH agent"
+      visible: !searchHidden && (page.way("ssh-agent").canSetup || page.way("ssh-agent").canRemove)
+      description: page.way("ssh-agent").active
+        ? "On · unlocks your SSH keys automatically when you sign in"
+        : "Off · holds unlocked SSH keys in memory for the session"
+      buttonText: page.way("ssh-agent").active ? "Turn off…" : "Set up…"
+      actionEnabled: page.way("ssh-agent").active ? page.way("ssh-agent").canRemove === true : page.way("ssh-agent").canSetup === true
+      onTriggered: {
+        page.app.run(["menu", "run", page.way("ssh-agent").active ? "remove.service.ssh-agent" : "setup.security.ssh-agent"])
+        page.app.hide()
+      }
+    }
+  }
+
+  Ui.SettingGroup {
+    title: "System access"
+    visible: !searchEmpty && page.polled && (
+      page.way("secure-boot").available || page.way("secure-boot").active
+      || page.way("passwordless-login").canSetup
+      || page.way("passwordless-sudo").canSetup
+      || (page.way("sudoless-docker").available && (page.way("sudoless-docker").canSetup || page.way("sudoless-docker").canRemove))
+    )
+
+    Ui.ActionRow {
+      label: "Secure Boot"
+      visible: !searchHidden && (page.way("secure-boot").available || page.way("secure-boot").active) && page.way("secure-boot").canSetup
+      description: page.way("secure-boot").active
+        ? "Enabled · UEFI verifies signed boot images at startup"
+        : "Disabled · UEFI Secure Boot is not enforced"
+      buttonText: "Manage…"
+      onTriggered: { page.app.run(["menu", "run", "setup.security.secure-boot"]); page.app.hide() }
+    }
+
+    Ui.ActionRow {
+      label: "Passwordless login"
+      visible: !searchHidden && page.way("passwordless-login").canSetup
+      description: page.way("passwordless-login").active
+        ? "Enabled · skips the disk unlock and login prompt on boot and wake"
+        : "Off · asks for your passphrase at startup"
+      buttonText: page.way("passwordless-login").active ? "Manage…" : "Set up…"
+      onTriggered: { page.app.run(["menu", "run", "setup.security.passwordless-login"]); page.app.hide() }
+    }
+
+    Ui.ActionRow {
+      label: "Passwordless sudo"
+      visible: !searchHidden && page.way("passwordless-sudo").canSetup
+      description: page.way("passwordless-sudo").active
+        ? "Active · admin commands run without asking for a password"
+        : "Off · admin commands ask for your password"
+      buttonText: page.way("passwordless-sudo").active ? "Manage…" : "Set up…"
+      onTriggered: { page.app.run(["menu", "run", "setup.security.passwordless-sudo"]); page.app.hide() }
+    }
+
+    Ui.ActionRow {
+      label: "Sudoless Docker"
+      visible: !searchHidden && page.way("sudoless-docker").available
+        && (page.way("sudoless-docker").canSetup || page.way("sudoless-docker").canRemove)
+      description: page.way("sudoless-docker").active
+        ? "Enabled · runs Docker commands without sudo (takes effect after login)"
+        : "Off · Docker commands require sudo"
+      buttonText: page.way("sudoless-docker").active ? "Remove…" : "Enable…"
+      actionEnabled: page.canRun("sudoless-docker")
+      onTriggered: { page.app.run(["menu", "run", page.entryFor("sudoless-docker")]); page.app.hide() }
+    }
   }
 }

@@ -12,6 +12,7 @@ Ui.SectionBody {
   property var app: null
 
   readonly property var layout: (app.barState.layout !== undefined ? app.barState.layout : ({}))
+  readonly property var dockPinned: (app.dockState.pinned !== undefined ? app.dockState.pinned : [])
 
   function widgets(section) {
     var list = layout[section]
@@ -39,6 +40,24 @@ Ui.SectionBody {
   // slack is space between a widget and its own controls.
   readonly property real controlsWidth: Style.space(200)
 
+  // The bar's sections in the order Omarchy draws them (4.5+). centerBegin and
+  // centerEnd hang off either edge of the centred group; tray lives inside the
+  // tray widget's drawer.
+  readonly property var sections: [
+    { key: "left", title: "Left" },
+    { key: "centerBegin", title: "Center begin" },
+    { key: "center", title: "Center" },
+    { key: "centerEnd", title: "Center end" },
+    { key: "right", title: "Right" },
+    { key: "tray", title: "Tray" }
+  ]
+  readonly property var sectionKeys: sections.map(function(s) { return s.key })
+  function sectionTitle(key) {
+    for (var i = 0; i < sections.length; i++)
+      if (sections[i].key === key) return sections[i].title
+    return key
+  }
+
   // The bar stores ids; the plugin list is where the names are.
   function widgetName(id) {
     var list = app.plugins
@@ -59,24 +78,161 @@ Ui.SectionBody {
       onResetRequested: page.app.resetSetting("bar-position")
     }
 
-    Ui.SwitchRow {
-      label: "Transparent"
-      description: "Drops the bar's own background so the wallpaper shows through."
-      checked: page.app.barState.transparent === true
-      onRequested: function(next) { page.app.set("bar-transparent", next ? "true" : "false") }
-      changed: page.app.isChanged("bar-transparent")
-      onResetRequested: page.app.resetSetting("bar-transparent")
+    Ui.PickerRow {
+      label: "Background"
+      description: "Glassy blurs what is behind the bar; clear lets the wallpaper show through."
+      value: page.app.barState.background !== undefined ? String(page.app.barState.background) : "none"
+      // Named as Omarchy's own menu names them; none is what it stores for clear.
+      options: [
+        { value: "opaque", label: "Opaque" },
+        { value: "glassy", label: "Glassy" },
+        { value: "none", label: "Clear" }
+      ]
+      onPicked: function(next) { page.app.set("bar-background", next) }
+      changed: page.app.isChanged("bar-background")
+      onResetRequested: page.app.resetSetting("bar-background")
     }
 
     Ui.PickerRow {
-      label: "Centered widget"
-      description: "The widget the centre section is anchored on."
-      value: page.app.barState.centerAnchor !== undefined ? String(page.app.barState.centerAnchor) : ""
-      options: page.app.barWidgetIds()
-      searchable: true
-      onPicked: function(next) { page.app.set("bar-center-anchor", next) }
-      changed: page.app.isChanged("bar-center-anchor")
-      onResetRequested: page.app.resetSetting("bar-center-anchor")
+      label: "Clock format"
+      visible: !searchHidden && page.app.barState.hasClock === true
+      value: page.app.barState.clockFormat !== undefined ? String(page.app.barState.clockFormat) : "dddd HH:mm"
+      options: [
+        { value: "dddd HH:mm", label: "Sunday 14:30" },
+        { value: "dddd h:mm AP", label: "Sunday 2:30 PM" },
+        { value: "dddd HH:mm:ss", label: "Sunday 14:30:05" },
+        { value: "dddd h:mm:ss AP", label: "Sunday 2:30:05 PM" },
+        { value: "HH:mm", label: "14:30" },
+        { value: "h:mm AP", label: "2:30 PM" },
+        { value: "ddd d MMM HH:mm", label: "Sun 3 May 14:30" },
+        { value: "ddd d MMM h:mm AP", label: "Sun 3 May 2:30 PM" },
+        { value: "d MMMM 'W'ww yyyy", label: "3 May W18 2026" },
+        { value: "yyyy-MM-dd HH:mm", label: "2026-05-03 14:30" }
+      ]
+      onPicked: function(next) { page.app.set("bar-clock-format", next) }
+      changed: page.app.isChanged("bar-clock-format")
+      onResetRequested: page.app.resetSetting("bar-clock-format")
+    }
+
+    Ui.SwitchRow {
+      label: "Battery percentage"
+      description: "Shows the charge percentage beside the battery icon in the bar."
+      visible: !searchHidden && page.app.barState.hasPower === true && page.app.power.hasBattery === true
+      checked: page.app.barState.batteryPercent === true
+      onRequested: function(next) { page.app.set("bar-battery-percent", next ? "true" : "false") }
+      changed: page.app.isChanged("bar-battery-percent")
+      onResetRequested: page.app.resetSetting("bar-battery-percent")
+    }
+  }
+
+  Ui.SettingGroup {
+    title: "Dock"
+
+    Ui.PickerRow {
+      label: "Position"
+      value: page.app.dockState.position !== undefined ? String(page.app.dockState.position) : "bottom"
+      options: ["top", "bottom", "left", "right"]
+      onPicked: function(next) { page.app.set("dock-position", next) }
+      changed: page.app.isChanged("dock-position")
+      onResetRequested: page.app.resetSetting("dock-position")
+    }
+
+    Ui.PickerRow {
+      label: "Visibility"
+      description: "Whether the dock stays out, hides once a window opens, or waits at the screen edge."
+      value: page.app.dockState.visibility !== undefined ? String(page.app.dockState.visibility) : "first-app"
+      options: [
+        { value: "always", label: "Always" },
+        { value: "first-app", label: "Hide on app" },
+        { value: "hidden", label: "Auto-hide" },
+        { value: "off", label: "Off" }
+      ]
+      onPicked: function(next) { page.app.set("dock-visibility", next) }
+      changed: page.app.isChanged("dock-visibility")
+      onResetRequested: page.app.resetSetting("dock-visibility")
+    }
+
+    Ui.PickerRow {
+      label: "Background"
+      description: "Auto stands the icons on a glassy shelf once a window opens; clear leaves them bare."
+      value: page.app.dockState.background !== undefined ? String(page.app.dockState.background) : "auto"
+      options: [
+        { value: "auto", label: "Auto" },
+        { value: "glassy", label: "Glassy" },
+        { value: "none", label: "Clear" }
+      ]
+      onPicked: function(next) { page.app.set("dock-background", next) }
+      changed: page.app.isChanged("dock-background")
+      onResetRequested: page.app.resetSetting("dock-background")
+    }
+  }
+
+  Ui.SettingGroup {
+    title: "Pinned in dock"
+    note: page.dockPinned.length === 0
+      ? "No apps pinned. Pin any app from the Apps page."
+      : "Order shown on the dock. Pin more from the Apps page."
+
+    Repeater {
+      model: page.dockPinned
+
+      delegate: Ui.SettingRow {
+        id: pinRow
+        required property var modelData
+        required property int index
+        readonly property int total: page.dockPinned.length
+
+        width: parent.width
+        label: String(modelData)
+        leadingWidth: page.controlsWidth
+        leading: Row {
+          spacing: Style.space(6)
+
+          Button {
+            anchors.verticalCenter: parent.verticalCenter
+            enabled: pinRow.index > 0
+            opacity: enabled ? 1 : 0.35
+            text: "\uf062"
+            bordered: true
+            foreground: Ui.Palette.foreground
+            accent: Ui.Palette.accent
+            fontFamily: Ui.Palette.fontFamily
+            fontSize: Style.font.caption
+            onClicked: page.app.run(["dock", "shift", String(pinRow.index), "up"])
+          }
+
+          Button {
+            anchors.verticalCenter: parent.verticalCenter
+            enabled: pinRow.index < pinRow.total - 1
+            opacity: enabled ? 1 : 0.35
+            text: "\uf063"
+            bordered: true
+            foreground: Ui.Palette.foreground
+            accent: Ui.Palette.accent
+            fontFamily: Ui.Palette.fontFamily
+            fontSize: Style.font.caption
+            onClicked: page.app.run(["dock", "shift", String(pinRow.index), "down"])
+          }
+
+          Button {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Unpin"
+            bordered: true
+            foreground: Ui.Palette.foreground
+            accent: Ui.Palette.accent
+            fontFamily: Ui.Palette.fontFamily
+            fontSize: Style.font.caption
+            onClicked: page.app.run(["dock", "unpin", String(pinRow.modelData)])
+          }
+        }
+      }
+    }
+
+    Ui.ActionRow {
+      label: "Default dock pins"
+      description: "Restores Omarchy's default dock settings and pinned apps."
+      buttonText: "Restore defaults"
+      onTriggered: page.app.run(["dock", "defaults"])
     }
   }
 
@@ -93,9 +249,9 @@ Ui.SectionBody {
   }
 
   function inBar(id) {
-    var sections = ["left", "center", "right"]
-    for (var s = 0; s < sections.length; s++) {
-      var list = widgets(sections[s])
+    var keys = sectionKeys
+    for (var s = 0; s < keys.length; s++) {
+      var list = widgets(keys[s])
       for (var i = 0; i < list.length; i++)
         if (String(list[i]) === String(id)) return true
     }
@@ -112,11 +268,7 @@ Ui.SectionBody {
   // vocabulary the bar has: there is no position beyond which section and
   // which place in it.
   Repeater {
-    model: [
-      { key: "left", title: "Left" },
-      { key: "center", title: "Center" },
-      { key: "right", title: "Right" }
-    ]
+    model: page.sections
 
     delegate: Ui.SettingGroup {
       id: sectionGroup
@@ -168,15 +320,11 @@ Ui.SectionBody {
           }
 
           // Which section a widget belongs to is one decision, so it is one
-          // button: Move asks, and the two sections it is not in answer.
+          // button: Move asks, and the sections it is not in answer.
           property bool choosing: false
-          readonly property var elsewhere: ["left", "center", "right"].filter(function(s) {
+          readonly property var elsewhere: page.sectionKeys.filter(function(s) {
             return s !== widgetRow.section
           })
-
-          function sectionTitle(key) {
-            return key === "left" ? "Left" : key === "center" ? "Center" : "Right"
-          }
 
           // Everything you can do to a row sits in front of its name, in the
           // order you reach for it: where it sits, then which section, then
@@ -230,13 +378,13 @@ Ui.SectionBody {
             }
 
             // Which section a widget belongs to is one decision, so it is one
-            // button: Move asks, and the two sections it is not in answer.
+            // button: Move asks, and the sections it is not in answer.
             Repeater {
               model: widgetRow.choosing ? widgetRow.elsewhere : []
               delegate: Button {
                 required property var modelData
                 anchors.verticalCenter: parent.verticalCenter
-                text: widgetRow.sectionTitle(modelData)
+                text: page.sectionTitle(modelData)
                 bordered: true
                 foreground: Ui.Palette.foreground
                 accent: Ui.Palette.accent
@@ -376,11 +524,11 @@ Ui.SectionBody {
         }
 
         Repeater {
-          model: addSpacer.choosing ? ["left", "center", "right"] : []
+          model: addSpacer.choosing ? page.sectionKeys : []
           delegate: Button {
             required property var modelData
             anchors.verticalCenter: parent.verticalCenter
-            text: modelData === "left" ? "Left" : modelData === "center" ? "Center" : "Right"
+            text: page.sectionTitle(modelData)
             bordered: true
             foreground: Ui.Palette.foreground
             accent: Ui.Palette.accent
