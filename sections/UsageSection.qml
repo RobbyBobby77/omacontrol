@@ -21,6 +21,8 @@ Ui.SectionBody {
   readonly property var models: usage.models !== undefined ? usage.models : []
   readonly property var providers: usage.providers !== undefined ? usage.providers : []
   readonly property var accounts: usage.accounts !== undefined ? usage.accounts : []
+  readonly property var balance: usage.balance !== undefined ? usage.balance : null
+  readonly property var spend: usage.spend !== undefined ? usage.spend : null
   readonly property string currentProvider: usage.provider !== undefined ? String(usage.provider) : ""
   readonly property string agentId: usage.agentId !== undefined ? String(usage.agentId) : ""
   readonly property bool isDefault: usage.isDefault === true
@@ -71,6 +73,14 @@ Ui.SectionBody {
     var epoch = Number(usage.updatedEpoch || 0)
     if (epoch > 0) return "Updated " + app.formatWhen(epoch)
     return ""
+  }
+
+  function formatMoney(amount, currency) {
+    var n = Number(amount)
+    if (isNaN(n)) return "\u2014"
+    var cur = String(currency || "USD").toUpperCase()
+    var sym = cur === "USD" ? "$" : (cur === "EUR" ? "\u20ac" : (cur === "GBP" ? "\u00a3" : (cur === "CNY" ? "\u00a5" : cur + " ")))
+    return sym + n.toFixed(2)
   }
 
   readonly property string headerNote: {
@@ -271,6 +281,51 @@ Ui.SectionBody {
     Ui.FactGrid {
       layout: page.summaryFacts
       values: page.summaryValues
+    }
+  }
+
+  // Prepaid balance or pay-as-you-go spend for API/credit providers.
+  Ui.SettingGroup {
+    title: page.balance !== null ? "Balance" : "Spend"
+    visible: !searchEmpty && (page.balance !== null || page.spend !== null)
+
+    Ui.DataTable {
+      columns: [
+        { title: "Account", weight: 2 },
+        { title: "Status", weight: 2.2 },
+        { title: "Amount", weight: 1.4, align: "right" }
+      ]
+      rows: {
+        var out = []
+        if (page.balance !== null) {
+          var rem = Number(page.balance.remaining || 0)
+          var funded = Number(page.balance.funded || 0)
+          var cur = page.balance.currency || "USD"
+          var ratio = funded > 0 ? Math.max(0, Math.min(1, 1 - rem / funded)) : -1
+          out.push({ cells: [
+            { text: "Prepaid balance", strong: true },
+            ratio >= 0
+              ? { text: Math.round(ratio * 100) + " % used", meter: ratio, warn: ratio >= 0.85 || rem <= 0 }
+              : { text: rem <= 0 ? "Empty" : "Available" },
+            { text: page.formatMoney(rem, cur) + (funded > 0 ? " / " + page.formatMoney(funded, cur) : ""), align: "right" }
+          ] })
+        }
+        if (page.spend !== null && page.balance === null) {
+          var amt = Number(page.spend.amount || 0)
+          var cap = Number(page.spend.cap || 0)
+          var scur = page.spend.currency || "USD"
+          var est = page.spend.estimated === true ? "\u2248 " : ""
+          var sratio = cap > 0 ? Math.max(0, Math.min(1, amt / cap)) : -1
+          out.push({ cells: [
+            { text: cap > 0 ? "This month" : "Last 30 days", strong: true },
+            sratio >= 0
+              ? { text: Math.round(sratio * 100) + " % of cap", meter: sratio, warn: sratio >= 0.85 }
+              : { text: page.spend.estimated === true ? "Estimated locally" : "Reported by provider" },
+            { text: est + page.formatMoney(amt, scur) + (cap > 0 ? " / " + page.formatMoney(cap, scur) : ""), align: "right" }
+          ] })
+        }
+        return out
+      }
     }
   }
 

@@ -2181,20 +2181,4 @@ Item {
 
   // ---------------- sections ----------------------------------------------
 
-
-  // The bar's centre section is anchored on a widget id; offer the ids the
-  // user actually has in their bar rather than a hardcoded list.
-  function barWidgetIds() {
-    var ids = []
-    if (!plugins) return ids
-    for (var i = 0; i < plugins.length; i++) {
-      var kinds = plugins[i].kinds || []
-      if (kinds.indexOf("bar-widget") !== -1) ids.push(plugins[i].id)
-    }
-    return ids
-  }
-
-  // ---------------- shared row components ----------------------------------
-
-
 }
