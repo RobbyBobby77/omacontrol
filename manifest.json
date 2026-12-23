@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.robbybobby77.omacontrol",
   "name": "OmaControl",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "RobbyBobby77",
   "license": "MIT",
   "description": "One window for every Omarchy setting — Bar & Dock, Hyprland, themes, icons, region, hardware, security, apps, packages, and agent usage. Searchable, with one-click undo.",

@@ -12,11 +12,11 @@
 [![Hyprland](https://img.shields.io/badge/Hyprland-Quickshell%20QML-74c7ec?style=flat-square)](https://hypr.land)
 [![License: MIT](https://img.shields.io/badge/License-MIT-a6e3a1?style=flat-square)](LICENSE)
 
-[Install](#install) · [What's New in 2.0](#whats-new-in-20) · [Every Page](#everything-in-the-menu) · [Keyboard Shortcuts](#keyboard-shortcuts) · [How It Writes](#how-it-writes)
+[Install](#install) · [What's New in 2.1](#whats-new-in-21) · [Every Page](#everything-in-the-menu) · [Keyboard Shortcuts](#keyboard-shortcuts) · [How It Writes](#how-it-writes)
 
 <br />
 
-<img src="preview.png" alt="OmaControl 2.0.0 Overview page" width="760" />
+<img src="preview.png" alt="OmaControl 2.1.0 Overview page" width="760" />
 
 </div>
 
@@ -50,7 +50,7 @@ omarchy plugin update io.github.robbybobby77.omacontrol
 omarchy plugin remove io.github.robbybobby77.omacontrol
 ```
 
-## What's New in 2.0
+## What's New in 2.1
 
 - **Bar & Dock**: Full 6-section bar layout (`left`, `centerBegin`, `center`, `centerEnd`, `right`, `tray`), 3-way bar background (`Opaque` / `Glassy` / `Clear`), clock format presets, battery percentage toggle, plus complete **Dock** settings (position, visibility, background, and pinned-app management).
 - **Hyprland options**: Dedicated searchable browser for every option Hyprland exposes — with live apply, change filtering, and reset.
